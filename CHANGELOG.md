@@ -9,8 +9,52 @@ Entries for releases prior to 1.0.0 are reconstructed from the git history.
 
 ## [Unreleased]
 
+## [1.5.3] — 2026-11-30
+
+A maintenance release. kslides' behavior is unchanged and there are no API
+changes. The published modules move onto current dependencies, the docs site
+moves to kslides.com, and the build gains a `make release` that checks a
+release before it publishes anything.
+
+### Changed
+
+- Dependencies refreshed. On consumers' compile classpath (`api`): kotlin-css
+  2026.11.1 → 2026.11.5, srcref 2.4.0 → 2.4.2, and Ktor's
+  `ktor-server-html-builder` 3.6.1 → 3.6.2. At runtime only: the rest of Ktor
+  (server and client) 3.6.1 → 3.6.2, kotlinx.serialization 1.12.0 → 1.13.0,
+  and common-utils 5.2.0 → 5.4.0. Kotlin (2.4.21), kotlinx.html,
+  kotlin-logging and Lets-Plot Kotlin are unchanged.
+- `kslides-export` moves to Playwright 1.65.1 (was 1.64.0). Playwright pins its
+  browser builds per release, so the first export after upgrading downloads a
+  new Chromium, once. A CI image that pre-installs Chromium needs its install
+  step rerun.
+- The documentation site moves to [kslides.com](https://kslides.com). The old
+  `kslides.github.io/kslides` addresses redirect there, page for page, so
+  existing links keep working. The README links to the new address, and the
+  site's `site_url` names it, so its canonical links and sitemap do too.
+
 ### Build / tooling
 
+- `make release` cuts a release in one command: it runs `make release-check`,
+  then the tests and the build, asks before publishing, publishes to Maven
+  Central, and tags the commit and pushes the tag (`make release-tag`), printing
+  the `gh release create` command for the GitHub release last.
+  `make release-check` publishes nothing and fails, naming each problem, unless
+  the version is final, the checkout is a clean `master` that matches
+  `origin/master`, `CHANGELOG.md` and `RELEASE_NOTES.md` carry the release's
+  section under the same date, every file that carries the version names the
+  new one and none still names the previous one, every CI check on the commit
+  passed (and each required job ran), the tag is free or already on this
+  commit, and no artifact is on Maven Central yet.
+- `make docker-scan` lists the known CVEs in the example app's runtime
+  dependencies with Docker Scout. kslides ships no container image, so it scans
+  the dependency JARs that `installDist` copies, one per library, rather than
+  the fat JAR, whose merged contents no longer name most of the packages in it.
+- Gradle wrapper 9.9.1 → 9.9.3, and the `com.pambrose.kotlinter` /
+  `com.pambrose.testing` convention plugins 1.1.9 → 1.1.10. Kotest 6.2.6 →
+  6.2.7 and Logback 1.6.6 → 1.6.8, used only by the tests and the example app.
+- Docs site: Zensical 0.1.1 → 0.1.4 (zensical-ui 0.0.42 → 0.0.44), with
+  Python-Markdown 3.11.3 → 3.11.4 and pymdown-extensions 13.0 → 13.1.2.
 - `make publish-snapshot` and `make publish-maven-central` read the Central
   Portal credentials (a central.sonatype.com user token's name and password)
   from the macOS keychain, as they already did the signing key's passphrase:
@@ -1360,7 +1404,8 @@ chart-embedding integration, and the test/CI story
   filesystem and Ktor-server output modes, and configurable
   per-slide / per-presentation overrides.
 
-[Unreleased]: https://github.com/kslides/kslides/compare/1.5.2...HEAD
+[Unreleased]: https://github.com/kslides/kslides/compare/1.5.3...HEAD
+[1.5.3]: https://github.com/kslides/kslides/releases/tag/1.5.3
 [1.5.2]: https://github.com/kslides/kslides/releases/tag/1.5.2
 [1.5.1]: https://github.com/kslides/kslides/releases/tag/1.5.1
 [1.5.0]: https://github.com/kslides/kslides/releases/tag/1.5.0

@@ -2,6 +2,7 @@
         fatjar uber dist docker-scan deps process-resources versions versions-all dev-server kroki-start kroki-stop \
         pdf clean-pdf kdocs zizmor check-site upgrade-site clean-site site \
         publish-local publish-local-snapshot publish-snapshot publish-maven-central upgrade-wrapper \
+        release release-check release-tag _confirm-release \
         _check-gpg-env _check-maven-central-env _require-kroki _require-version _require-gradle-version
 
 VERSION := $(shell sed -n 's/^version=\(.*\)/\1/p' gradle.properties)
@@ -11,6 +12,30 @@ GRADLE_SHA256_URL = https://services.gradle.org/distributions/gradle-$(GRADLE_VE
 WEBSITE_DIR := website
 SITE_DIR    := $(WEBSITE_DIR)/kslides
 KROKI_DIR   := kroki
+
+REPO_URL := https://github.com/kslides/kslides
+# `make release` publishes only from a clean, up-to-date checkout of this branch whose GitHub CI has passed.
+RELEASE_BRANCH ?= master
+# The artifacts every release publishes to Maven Central, as com.kslides:<artifact>, at one version. release-check and
+# the release's confirmation read them from here.
+MAVEN_ARTIFACTS := kslides-core kslides-letsplot kslides-export
+MAVEN_CENTRAL_URL := https://repo1.maven.org/maven2/com/kslides
+# VERSION as a regex, its dots escaped
+VERSION_RE = $(subst .,\.,$(VERSION))
+# What CHANGELOG.md and RELEASE_NOTES.md put between a release's version and its date: `## [1.5.2] — 2026-11-10`.
+DATE_SEP := —
+# The files a release bumps to the new version (the Releasing section of CLAUDE.md); release-check fails if one doesn't
+# mention VERSION, or still has the previous release's version where a release bumps it. Keep this list in step with
+# that section.
+RELEASE_VERSION_FILES := README.md llms.txt CLAUDE.md website/kslides/docs/installation.md \
+	website/kslides/docs/extensions/letsplot.md
+# The CI jobs that must have passed for the release commit, as workflow-file/job-name, separated by semicolons since
+# job names hold spaces. make release itself runs only the tests and the build, so these are what cover the Dokka
+# build, the workflow audit, CodeQL (GitHub's default setup, which runs as the dynamic workflow codeql), and the docs
+# site, which docs.yml builds and deploys on every push to master. The workflow file tells apart jobs with the same
+# name. Renaming one of these jobs, or adding a check a release should wait for, means updating this list.
+RELEASE_REQUIRED_JOBS := ci.yml/Build & Test;dokka.yml/Build Dokka docs;zizmor.yml/Audit GitHub Actions;\
+	docs.yml/Build site;docs.yml/Deploy to GitHub Pages;codeql/Analyze (java-kotlin);codeql/Analyze (actions)
 
 GPG_ENV = \
 	ORG_GRADLE_PROJECT_signingInMemoryKey="$$(gpg --armor --export-secret-keys $$GPG_SIGNING_KEY_ID)" \
@@ -155,6 +180,114 @@ publish-snapshot: _require-version _check-gpg-env _check-maven-central-env ## St
 
 publish-maven-central: _require-version _check-gpg-env _check-maven-central-env ## Stage and release a signed build to Maven Central
 	$(GPG_ENV) $(MAVEN_CENTRAL_ENV) ./gradlew publishAndReleaseToMavenCentral
+
+# Publishes nothing: it fails unless this checkout is fit to publish VERSION. The local checks run first, then the
+# network ones (GitHub's CI checks for HEAD, Maven Central). A bumped file also fails if it still has the previous
+# release's version (the CHANGELOG section below VERSION's) where a release bumps it: a com.kslides coordinate, the
+# version catalog's kslides entry, README's "`kslides` X.Y.Z is published", llms.txt's "(latest: X.Y.Z)", or CLAUDE.md's
+# current version, tag, and GitHub release. Historical mentions, such as "added in 1.3.0", don't match. And every CI
+# check passing isn't enough, since with [skip ci] or a disabled workflow a lone third-party check can be the whole
+# list: each RELEASE_REQUIRED_JOBS job must also have run for HEAD and passed. A network check that gets no clear
+# answer fails.
+release-check: _require-version _check-gpg-env _check-maven-central-env  ## Fail unless this checkout is fit to publish VERSION
+	@case "$(VERSION)" in *SNAPSHOT*|*-rc*|*-beta*|*-alpha*) \
+		echo "ERROR: $(VERSION) is a pre-release; make release publishes final versions" >&2; exit 1;; esac
+	@test -z "$$(git status --porcelain)" \
+		|| { echo "ERROR: the working tree is dirty; commit or stash first" >&2; exit 1; }
+	@branch=$$(git rev-parse --abbrev-ref HEAD); [ "$$branch" = "$(RELEASE_BRANCH)" ] \
+		|| { echo "ERROR: releases are cut from $(RELEASE_BRANCH), not $$branch" >&2; exit 1; }
+	@git fetch -q origin $(RELEASE_BRANCH) \
+		&& [ "$$(git rev-parse HEAD)" = "$$(git rev-parse origin/$(RELEASE_BRANCH))" ] \
+		|| { echo "ERROR: HEAD is not origin/$(RELEASE_BRANCH); pull or push first" >&2; exit 1; }
+	@grep -qE '^## \[$(VERSION_RE)\] $(DATE_SEP) [0-9]{4}-[0-9]{2}-[0-9]{2}$$' CHANGELOG.md \
+		|| { echo "ERROR: CHANGELOG.md has no dated '## [$(VERSION)] $(DATE_SEP) YYYY-MM-DD' section" >&2; exit 1; }
+	@grep -qxF '[Unreleased]: $(REPO_URL)/compare/$(VERSION)...HEAD' CHANGELOG.md \
+		&& grep -qxF '[$(VERSION)]: $(REPO_URL)/releases/tag/$(VERSION)' CHANGELOG.md \
+		|| { printf 'ERROR: CHANGELOG.md needs the link references\n  [Unreleased]: %s\n  [%s]: %s\n' \
+			"$(REPO_URL)/compare/$(VERSION)...HEAD" "$(VERSION)" "$(REPO_URL)/releases/tag/$(VERSION)" >&2; exit 1; }
+	@date=$$(sed -n 's/^## \[$(VERSION_RE)\] $(DATE_SEP) \([0-9-]*\)$$/\1/p' CHANGELOG.md); \
+	grep -qxF "## $(VERSION) $(DATE_SEP) $${date:-YYYY-MM-DD}" RELEASE_NOTES.md \
+		|| { echo "ERROR: RELEASE_NOTES.md has no '## $(VERSION) $(DATE_SEP) $${date:-YYYY-MM-DD}' section, dated as CHANGELOG.md's is" >&2; exit 1; }
+	@missing=$$(for f in $(RELEASE_VERSION_FILES); do grep -qF '$(VERSION)' "$$f" || echo "  $$f"; done); \
+	[ -z "$$missing" ] || { printf 'ERROR: not bumped to $(VERSION) (the Releasing section of CLAUDE.md):\n%s\n' "$$missing" >&2; exit 1; }
+	@prev=$$(awk -v h='## [$(VERSION)]' 'f && /^## \[/ { sub(/^## \[/, ""); sub(/\].*/, ""); print; exit } index($$0, h) == 1 { f = 1 }' CHANGELOG.md); \
+	[ -n "$$prev" ] || { echo "ERROR: CHANGELOG.md has no release section below [$(VERSION)]" >&2; exit 1; }; \
+	p=$$(printf '%s' "$$prev" | sed 's/\./\\./g'); \
+	stale=$$(grep -nE "com\.kslides:kslides-[a-z]+:$$p([^0-9.]|\$$)|kslides = \"$$p\"|\`kslides\` $$p |\(latest: $$p\)|current version is \`$$p\`|tag \`$$p\`|release \`v$$p\`" \
+		$(RELEASE_VERSION_FILES) | sed 's/^/  /'); \
+	[ -z "$$stale" ] || { printf 'ERROR: still at the previous version, %s (the Releasing section of CLAUDE.md):\n%s\n' "$$prev" "$$stale" >&2; exit 1; }
+	@tagged=$$(git rev-parse -q --verify "refs/tags/$(VERSION)^{commit}"); \
+	[ -z "$$tagged" ] || [ "$$tagged" = "$$(git rev-parse HEAD)" ] \
+		|| { echo "ERROR: tag $(VERSION) points at another commit" >&2; exit 1; }
+	@runs=$$(gh api "repos/{owner}/{repo}/commits/$$(git rev-parse HEAD)/check-runs" --paginate \
+		--jq '.check_runs[] | "\(.status) \(.conclusion) \(.name)"') \
+		|| { echo "ERROR: could not read HEAD's CI checks from GitHub; is gh logged in?" >&2; exit 1; }; \
+	[ -n "$$runs" ] || { echo "ERROR: no CI checks have run for HEAD" >&2; exit 1; }; \
+	failed=$$(echo "$$runs" | grep -Ev '^completed (success|skipped|neutral) ' | sed 's/^/  /'); \
+	[ -z "$$failed" ] || { printf 'ERROR: CI has not passed for HEAD:\n%s\n' "$$failed" >&2; exit 1; }
+	@wfruns=$$(gh api "repos/{owner}/{repo}/actions/runs?head_sha=$$(git rev-parse HEAD)&per_page=100" \
+		--jq '.workflow_runs[] | "\(.id) \(.path | sub(".*/"; ""))"') \
+		|| { echo "ERROR: could not read HEAD's workflow runs from GitHub; is gh logged in?" >&2; exit 1; }; \
+	jobs=$$(echo "$$wfruns" | while read -r id wf; do \
+			[ -n "$$id" ] || continue; \
+			gh api "repos/{owner}/{repo}/actions/runs/$$id/jobs?per_page=100" \
+				--jq ".jobs[] | \"$$wf/\(.name) \(.conclusion)\"" || exit 1; \
+		done) \
+		|| { echo "ERROR: could not read the jobs of HEAD's workflow runs from GitHub" >&2; exit 1; }; \
+	missing=$$(echo '$(RELEASE_REQUIRED_JOBS)' | tr ';' '\n' | sed 's/^ *//' | while read -r job; do \
+		echo "$$jobs" | grep -qFx "$$job success" || echo "  $$job"; done); \
+	[ -z "$$missing" ] || { printf 'ERROR: required CI jobs have not passed for HEAD:\n%s\n' "$$missing" >&2; exit 1; }
+	@for a in $(MAVEN_ARTIFACTS); do \
+		url="$(MAVEN_CENTRAL_URL)/$$a/$(VERSION)/$$a-$(VERSION).pom"; \
+		code=$$(curl -sI -o /dev/null -w '%{http_code}' --max-time 30 "$$url"); \
+		case "$$code" in \
+			404) ;; \
+			200) echo "ERROR: com.kslides:$$a:$(VERSION) is already on Maven Central; bump the version" >&2; exit 1;; \
+			*) echo "ERROR: could not tell whether com.kslides:$$a:$(VERSION) is on Maven Central (HTTP $$code from $$url)" >&2; exit 1;; \
+		esac; \
+	done
+	@echo "Ready to release $(VERSION) from $$(git rev-parse --short HEAD)"
+
+_confirm-release:
+	@echo "About to publish $(VERSION). A Maven Central release can't be removed."
+	@label="  Maven Central:"; for a in $(MAVEN_ARTIFACTS); do \
+		printf '%-16s com.kslides:%s:%s\n' "$$label" "$$a" "$(VERSION)"; label=""; \
+	done
+	@echo "  Git tag:       $(VERSION), on $$(git rev-parse --short HEAD), pushed to origin"
+	@printf 'Continue? [y/N] ' && read ans && [ "$$ans" = "y" ] || { echo "Nothing published."; exit 1; }
+
+# Each step runs only if the one before it passed, so nothing is published until the checkout passes release-check, the
+# test suite, and the release build (lint and Detekt included). It then publishes to Maven Central and pushes the
+# release tag, which the GitHub release attaches to; the GitHub release is printed as the next step. The docs site needs
+# no step of its own: docs.yml deploys every push to master, so the release commit's pages are already live, and
+# release-check requires that deploy to have passed. After a partial release, finish with the remaining targets:
+# release-check refuses a version already on Maven Central.
+release:  ## Gate, test, build, publish VERSION to Maven Central (asks first), then tag it
+	$(MAKE) release-check
+	$(MAKE) tests
+	$(MAKE) build
+	@$(MAKE) --no-print-directory _confirm-release
+	$(MAKE) publish-maven-central
+	$(MAKE) release-tag
+	@prev=$$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null); \
+	echo; \
+	echo "Published $(VERSION) to Maven Central, where it can take up to 30 minutes to appear, and pushed tag $(VERSION)."; \
+	echo "Next: create the GitHub release (tag $(VERSION), title v$(VERSION)) with a summary that ends with"; \
+	echo "  **Full Changelog**: $(REPO_URL)/compare/$$prev...$(VERSION)"; \
+	echo "  gh release create $(VERSION) --verify-tag --title v$(VERSION) --notes-file <notes>"
+
+# Tags HEAD as VERSION, as the earlier releases' lightweight tags are, and pushes the tag. make release runs it once
+# Maven Central has the release; the GitHub release then attaches to it. A tag already on HEAD, from a release that
+# stopped partway, is pushed again; one on another commit fails, as release-check does.
+release-tag: _require-version  ## Tag HEAD as VERSION and push the tag (make release runs it after publishing)
+	@tagged=$$(git rev-parse -q --verify "refs/tags/$(VERSION)^{commit}"); \
+	if [ -z "$$tagged" ]; then \
+		git tag "$(VERSION)" || exit 1; \
+	elif [ "$$tagged" != "$$(git rev-parse HEAD)" ]; then \
+		echo "ERROR: tag $(VERSION) points at another commit" >&2; exit 1; \
+	fi; \
+	git push --quiet origin "refs/tags/$(VERSION)" \
+		&& echo "Tagged $$(git rev-parse --short HEAD) as $(VERSION) and pushed the tag"
 
 # Gradle's documented upgrade procedure: the first run rewrites
 # gradle-wrapper.properties using the *old* wrapper jar; the second run
