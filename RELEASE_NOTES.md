@@ -6,6 +6,44 @@ structured, category-grouped log.
 
 ---
 
+## 1.5.3 — 2026-11-30
+
+A maintenance release. kslides' behavior is unchanged, so upgrading is a
+version bump.
+
+### Dependencies
+
+The published modules move to kotlin-css 2026.11.5, srcref 2.4.2, Ktor 3.6.2,
+kotlinx.serialization 1.13.0 and common-utils 5.4.0. kotlin-css, srcref and
+Ktor's HTML builder are `api` dependencies, so their newer versions reach your
+compile classpath; the rest are used internally and only change at runtime.
+Kotlin 2.4.21, kotlinx.html, kotlin-logging and Lets-Plot Kotlin are
+unchanged.
+
+`kslides-export` moves to Playwright 1.65.1. Each Playwright release pins its
+own browser builds, so the first `exportPdf()` after upgrading downloads a new
+Chromium (once; it is cached per user after that). If your CI image bakes in
+Chromium, rerun its install step.
+
+### The docs have a new home
+
+The documentation site now lives at [kslides.com](https://kslides.com). Links
+to the old `kslides.github.io/kslides` pages redirect to the same page there,
+so bookmarks keep working.
+
+### Under the hood
+
+Releases now go through `make release`, which first runs `make release-check`:
+it refuses to publish unless the checkout is a clean, CI-green `master`, the
+changelogs and every versioned snippet agree on the new version, and nothing is
+on Maven Central yet. Only then does it test, build, ask, publish, and tag. The
+Maven Central credentials come from the macOS keychain instead of
+`~/.gradle/gradle.properties`, a new `make docker-scan` lists the known CVEs in
+the example app's dependencies, and the build is on Gradle 9.9.3 and the docs
+site on Zensical 0.1.4.
+
+---
+
 ## 1.5.2 — 2026-11-10
 
 A maintenance release. kslides' behavior is unchanged, so upgrading is a
