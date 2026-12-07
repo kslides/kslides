@@ -9,22 +9,27 @@ Entries for releases prior to 1.0.0 are reconstructed from the git history.
 
 ## [Unreleased]
 
-## [1.5.3] — 2026-11-30
+## [1.6.0] — Unreleased
 
-A maintenance release. kslides' behavior is unchanged and there are no API
-changes. The published modules move onto current dependencies, the docs site
-moves to kslides.com, and the build gains a `make release` that checks a
-release before it publishes anything.
+kslides' behavior is unchanged and there are no API changes. It is a minor
+release rather than a patch because the published modules move to Kotlin
+2.5.0, which raises the oldest Kotlin a project using kslides can be on from
+2.3 to 2.4. Dependencies move onto current versions, the docs site moves to
+kslides.com, and the build gains a `make release` that checks a release before
+it publishes anything.
 
 ### Changed
 
+- Built with Kotlin 2.5.0 (was 2.4.21), so the published modules' POMs declare
+  kotlin-stdlib 2.5.0. A Kotlin compiler reads metadata up to one minor version
+  ahead of itself, so projects that use kslides need Kotlin 2.4 or newer.
 - Dependencies refreshed. On consumers' compile classpath (`api`): kotlin-css
-  2026.11.1 → 2026.11.5, srcref 2.4.0 → 2.4.2, and Ktor's
+  2026.11.1 → 2026.12.0, srcref 2.4.0 → 2.4.2, and Ktor's
   `ktor-server-html-builder` 3.6.1 → 3.6.2. At runtime only: the rest of Ktor
   (server and client) 3.6.1 → 3.6.2, kotlinx.serialization 1.12.0 → 1.13.0,
-  and common-utils 5.2.0 → 5.4.0. Kotlin (2.4.21), kotlinx.html,
-  kotlin-logging and Lets-Plot Kotlin are unchanged.
-- `kslides-export` moves to Playwright 1.65.1 (was 1.64.0). Playwright pins its
+  and common-utils 5.2.0 → 6.0.0. kotlinx.html, kotlin-logging and Lets-Plot
+  Kotlin are unchanged.
+- `kslides-export` moves to Playwright 1.65.2 (was 1.64.0). Playwright pins its
   browser builds per release, so the first export after upgrading downloads a
   new Chromium, once. A CI image that pre-installs Chromium needs its install
   step rerun.
@@ -53,7 +58,12 @@ release before it publishes anything.
 - Gradle wrapper 9.9.1 → 9.9.3, and the `com.pambrose.kotlinter` /
   `com.pambrose.testing` convention plugins 1.1.9 → 1.1.10. Kotest 6.2.6 →
   6.2.7 and Logback 1.6.6 → 1.6.8, used only by the tests and the example app.
-- Docs site: Zensical 0.1.1 → 0.1.4 (zensical-ui 0.0.42 → 0.0.44), with
+- Kotlin 2.5 checks more of the standard library for discarded return values
+  (the build runs `-Xreturn-value-checker=check` on production code), and
+  flagged the follow-along server ignoring the `Result` of closing a superseded
+  presenter's connection. That close is best-effort by design, so the result is
+  now discarded explicitly with `val _ =`, keeping the compile warning-free.
+- Docs site: Zensical 0.1.1 → 0.1.5 (zensical-ui 0.0.42 → 0.0.44), with
   Python-Markdown 3.11.3 → 3.11.4 and pymdown-extensions 13.0 → 13.1.2.
 - `make publish-snapshot` and `make publish-maven-central` read the Central
   Portal credentials (a central.sonatype.com user token's name and password)
@@ -1404,8 +1414,8 @@ chart-embedding integration, and the test/CI story
   filesystem and Ktor-server output modes, and configurable
   per-slide / per-presentation overrides.
 
-[Unreleased]: https://github.com/kslides/kslides/compare/1.5.3...HEAD
-[1.5.3]: https://github.com/kslides/kslides/releases/tag/1.5.3
+[Unreleased]: https://github.com/kslides/kslides/compare/1.6.0...HEAD
+[1.6.0]: https://github.com/kslides/kslides/releases/tag/1.6.0
 [1.5.2]: https://github.com/kslides/kslides/releases/tag/1.5.2
 [1.5.1]: https://github.com/kslides/kslides/releases/tag/1.5.1
 [1.5.0]: https://github.com/kslides/kslides/releases/tag/1.5.0

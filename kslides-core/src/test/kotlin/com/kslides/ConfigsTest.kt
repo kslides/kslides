@@ -239,7 +239,7 @@ class ConfigsTest : StringSpec() {
         PresentationConfig::class
           .memberProperties
           .firstOrNull { it.name == key }
-          ?.let { prop -> shouldNotThrowAny { prop.getter.call(config) } }
+          ?.let { prop -> shouldNotThrowAny { val _ = prop.getter.call(config) } }
       }
       config.enableMenu shouldBe false
       config.theme shouldBe PresentationTheme.BLACK

@@ -6,21 +6,28 @@ structured, category-grouped log.
 
 ---
 
-## 1.5.3 — 2026-11-30
+## 1.6.0 — Unreleased
 
-A maintenance release. kslides' behavior is unchanged, so upgrading is a
-version bump.
+kslides' behavior is unchanged, so upgrading is a version bump, as long as
+your project is on Kotlin 2.4 or newer. That requirement is new, and it is why
+this is 1.6.0 rather than 1.5.3.
+
+### Kotlin 2.5
+
+kslides is now built with Kotlin 2.5.0, so it brings kotlin-stdlib 2.5.0 onto
+your classpath. A Kotlin compiler can read libraries built up to one minor
+version ahead of it, so a project on Kotlin 2.4 still compiles against kslides
+1.6.0; one on Kotlin 2.3 or older needs to upgrade first.
 
 ### Dependencies
 
-The published modules move to kotlin-css 2026.11.5, srcref 2.4.2, Ktor 3.6.2,
-kotlinx.serialization 1.13.0 and common-utils 5.4.0. kotlin-css, srcref and
+The published modules move to kotlin-css 2026.12.0, srcref 2.4.2, Ktor 3.6.2,
+kotlinx.serialization 1.13.0 and common-utils 6.0.0. kotlin-css, srcref and
 Ktor's HTML builder are `api` dependencies, so their newer versions reach your
 compile classpath; the rest are used internally and only change at runtime.
-Kotlin 2.4.21, kotlinx.html, kotlin-logging and Lets-Plot Kotlin are
-unchanged.
+kotlinx.html, kotlin-logging and Lets-Plot Kotlin are unchanged.
 
-`kslides-export` moves to Playwright 1.65.1. Each Playwright release pins its
+`kslides-export` moves to Playwright 1.65.2. Each Playwright release pins its
 own browser builds, so the first `exportPdf()` after upgrading downloads a new
 Chromium (once; it is cached per user after that). If your CI image bakes in
 Chromium, rerun its install step.
@@ -40,7 +47,7 @@ on Maven Central yet. Only then does it test, build, ask, publish, and tag. The
 Maven Central credentials come from the macOS keychain instead of
 `~/.gradle/gradle.properties`, a new `make docker-scan` lists the known CVEs in
 the example app's dependencies, and the build is on Gradle 9.9.3 and the docs
-site on Zensical 0.1.4.
+site on Zensical 0.1.5.
 
 ---
 
