@@ -96,8 +96,9 @@ internal object FollowAlong {
     }
 
     // Single presenter per deck: a valid newcomer supersedes the previous connection.
+    // A failed close changes nothing, since the newcomer takes over either way, so the Result is discarded.
     deck.presenter?.let { previous ->
-      runCatching { previous.close(CloseReason(CloseReason.Codes.NORMAL, REPLACED_REASON)) }
+      val _ = runCatching { previous.close(CloseReason(CloseReason.Codes.NORMAL, REPLACED_REASON)) }
     }
     deck.presenter = this
     logger.info { "Presenter connected" }

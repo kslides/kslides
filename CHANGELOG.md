@@ -9,6 +9,26 @@ Entries for releases prior to 1.0.0 are reconstructed from the git history.
 
 ## [Unreleased]
 
+### Changed
+
+- Built with Kotlin 2.5.0 (was 2.4.21), so the published modules depend on
+  kotlin-stdlib 2.5.0. A Kotlin compiler reads metadata up to one minor version
+  ahead of itself, so projects that use kslides need Kotlin 2.4 or newer.
+- Dependencies refreshed. On consumers' compile classpath (`api`): kotlin-css
+  2026.11.5 → 2026.12.0. At runtime only: common-utils 5.4.0 → 6.0.0.
+- `kslides-export` moves to Playwright 1.65.2 (was 1.65.1). Playwright pins its
+  browser builds per release, so the first export after upgrading downloads a
+  new Chromium, once.
+
+### Build / tooling
+
+- Kotlin 2.5 checks more of the standard library for discarded return values
+  (the build runs `-Xreturn-value-checker=check` on production code), and
+  flagged the follow-along server ignoring the `Result` of closing a superseded
+  presenter's connection. That close is best-effort by design, so the result is
+  now discarded explicitly with `val _ =`.
+- Docs site: Zensical 0.1.4 → 0.1.5.
+
 ## [1.5.3] — 2026-11-30
 
 A maintenance release. kslides' behavior is unchanged and there are no API
