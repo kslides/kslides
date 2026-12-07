@@ -9,12 +9,14 @@ Entries for releases prior to 1.0.0 are reconstructed from the git history.
 
 ## [Unreleased]
 
-## [1.5.3] — 2026-11-30
+## [1.6.0] — Unreleased
 
-A maintenance release. kslides' behavior is unchanged and there are no API
-changes. The published modules move to Kotlin 2.5.0 and current dependencies,
-the docs site moves to kslides.com, and the build gains a `make release` that
-checks a release before it publishes anything.
+kslides' behavior is unchanged and there are no API changes. It is a minor
+release rather than a patch because the published modules move to Kotlin
+2.5.0, which raises the oldest Kotlin a project using kslides can be on from
+2.3 to 2.4. Dependencies move onto current versions, the docs site moves to
+kslides.com, and the build gains a `make release` that checks a release before
+it publishes anything.
 
 ### Changed
 
@@ -1412,8 +1414,8 @@ chart-embedding integration, and the test/CI story
   filesystem and Ktor-server output modes, and configurable
   per-slide / per-presentation overrides.
 
-[Unreleased]: https://github.com/kslides/kslides/compare/1.5.3...HEAD
-[1.5.3]: https://github.com/kslides/kslides/releases/tag/1.5.3
+[Unreleased]: https://github.com/kslides/kslides/compare/1.6.0...HEAD
+[1.6.0]: https://github.com/kslides/kslides/releases/tag/1.6.0
 [1.5.2]: https://github.com/kslides/kslides/releases/tag/1.5.2
 [1.5.1]: https://github.com/kslides/kslides/releases/tag/1.5.1
 [1.5.0]: https://github.com/kslides/kslides/releases/tag/1.5.0

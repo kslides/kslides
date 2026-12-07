@@ -6,17 +6,18 @@ structured, category-grouped log.
 
 ---
 
-## 1.5.3 — 2026-11-30
+## 1.6.0 — Unreleased
 
-A maintenance release. kslides' behavior is unchanged, so upgrading is a
-version bump, as long as your project is on Kotlin 2.4 or newer.
+kslides' behavior is unchanged, so upgrading is a version bump, as long as
+your project is on Kotlin 2.4 or newer. That requirement is new, and it is why
+this is 1.6.0 rather than 1.5.3.
 
 ### Kotlin 2.5
 
 kslides is now built with Kotlin 2.5.0, so it brings kotlin-stdlib 2.5.0 onto
 your classpath. A Kotlin compiler can read libraries built up to one minor
 version ahead of it, so a project on Kotlin 2.4 still compiles against kslides
-1.5.3; one on Kotlin 2.3 or older needs to upgrade first.
+1.6.0; one on Kotlin 2.3 or older needs to upgrade first.
 
 ### Dependencies
 
