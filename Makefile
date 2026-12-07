@@ -31,11 +31,12 @@ RELEASE_VERSION_FILES := README.md llms.txt CLAUDE.md website/kslides/docs/insta
 	website/kslides/docs/extensions/letsplot.md
 # The CI jobs that must have passed for the release commit, as workflow-file/job-name, separated by semicolons since
 # job names hold spaces. make release itself runs only the tests and the build, so these are what cover the Dokka
-# build, the workflow audit, CodeQL (GitHub's default setup, which runs as the dynamic workflow codeql), and the docs
-# site, which docs.yml builds and deploys on every push to master. The workflow file tells apart jobs with the same
-# name. Renaming one of these jobs, or adding a check a release should wait for, means updating this list.
+# build, the workflow audit, and the docs site, which docs.yml builds and deploys on every push to master. The
+# workflow file tells apart jobs with the same name. Renaming one of these jobs, or adding a check a release should
+# wait for, means updating this list. CodeQL (GitHub's default setup, which runs as the dynamic workflow codeql) is
+# off until it supports Kotlin 2.5; when it is back on, append ;codeql/Analyze (java-kotlin);codeql/Analyze (actions).
 RELEASE_REQUIRED_JOBS := ci.yml/Build & Test;dokka.yml/Build Dokka docs;zizmor.yml/Audit GitHub Actions;\
-	docs.yml/Build site;docs.yml/Deploy to GitHub Pages;codeql/Analyze (java-kotlin);codeql/Analyze (actions)
+	docs.yml/Build site;docs.yml/Deploy to GitHub Pages
 
 GPG_ENV = \
 	ORG_GRADLE_PROJECT_signingInMemoryKey="$$(gpg --armor --export-secret-keys $$GPG_SIGNING_KEY_ID)" \
