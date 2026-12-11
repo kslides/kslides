@@ -21,7 +21,7 @@ version ahead of it, so a project on Kotlin 2.4 still compiles against kslides
 
 ### Dependencies
 
-The published modules move to kotlin-css 2026.12.0, srcref 2.4.2, Ktor 3.6.2,
+The published modules move to kotlin-css 2026.12.1, srcref 2.4.2, Ktor 3.6.2,
 kotlinx.serialization 1.13.0 and common-utils 6.0.0. kotlin-css, srcref and
 Ktor's HTML builder are `api` dependencies, so their newer versions reach your
 compile classpath; the rest are used internally and only change at runtime.
@@ -46,8 +46,8 @@ changelogs and every versioned snippet agree on the new version, and nothing is
 on Maven Central yet. Only then does it test, build, ask, publish, and tag. The
 Maven Central credentials come from the macOS keychain instead of
 `~/.gradle/gradle.properties`, a new `make docker-scan` lists the known CVEs in
-the example app's dependencies, and the build is on Gradle 9.9.3 and the docs
-site on Zensical 0.1.5.
+the example app's dependencies, and the build is on Gradle 9.9.4 and the docs
+site on Zensical 0.1.6.
 
 ---
 

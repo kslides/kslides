@@ -24,7 +24,7 @@ it publishes anything.
   kotlin-stdlib 2.5.0. A Kotlin compiler reads metadata up to one minor version
   ahead of itself, so projects that use kslides need Kotlin 2.4 or newer.
 - Dependencies refreshed. On consumers' compile classpath (`api`): kotlin-css
-  2026.11.1 → 2026.12.0, srcref 2.4.0 → 2.4.2, and Ktor's
+  2026.11.1 → 2026.12.1, srcref 2.4.0 → 2.4.2, and Ktor's
   `ktor-server-html-builder` 3.6.1 → 3.6.2. At runtime only: the rest of Ktor
   (server and client) 3.6.1 → 3.6.2, kotlinx.serialization 1.12.0 → 1.13.0,
   and common-utils 5.2.0 → 6.0.0. kotlinx.html, kotlin-logging and Lets-Plot
@@ -55,15 +55,16 @@ it publishes anything.
   dependencies with Docker Scout. kslides ships no container image, so it scans
   the dependency JARs that `installDist` copies, one per library, rather than
   the fat JAR, whose merged contents no longer name most of the packages in it.
-- Gradle wrapper 9.9.1 → 9.9.3, and the `com.pambrose.kotlinter` /
-  `com.pambrose.testing` convention plugins 1.1.9 → 1.1.10. Kotest 6.2.6 →
-  6.2.7 and Logback 1.6.6 → 1.6.8, used only by the tests and the example app.
+- Gradle wrapper 9.9.1 → 9.9.4, Dokka 2.3.0 → 2.3.1, Detekt 2.0.0-alpha.6 →
+  2.0.0-alpha.8, and the `com.pambrose.kotlinter` / `com.pambrose.testing`
+  convention plugins 1.1.9 → 1.1.10. Kotest 6.2.6 → 6.2.7 and Logback 1.6.6 →
+  1.6.8, used only by the tests and the example app.
 - Kotlin 2.5 checks more of the standard library for discarded return values
   (the build runs `-Xreturn-value-checker=check` on production code), and
   flagged the follow-along server ignoring the `Result` of closing a superseded
   presenter's connection. That close is best-effort by design, so the result is
   now discarded explicitly with `val _ =`, keeping the compile warning-free.
-- Docs site: Zensical 0.1.1 → 0.1.5 (zensical-ui 0.0.42 → 0.0.44), with
+- Docs site: Zensical 0.1.1 → 0.1.6 (zensical-ui 0.0.42 → 0.0.45), with
   Python-Markdown 3.11.3 → 3.11.4 and pymdown-extensions 13.0 → 13.1.2.
 - `make publish-snapshot` and `make publish-maven-central` read the Central
   Portal credentials (a central.sonatype.com user token's name and password)

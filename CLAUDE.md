@@ -173,12 +173,12 @@ For testing, use `kslidesTest{}` instead of `kslides{}` — it suppresses filesy
 ## Tech Stack
 
 - Kotlin 2.5.0, JVM 17 toolchain
-- Gradle Kotlin DSL (`*.gradle.kts`), wrapper 9.9.3. `gradle-wrapper.properties` pins `distributionSha256Sum`, so the wrapper refuses a distribution whose checksum differs. Upgrade with `make upgrade-wrapper`, which fetches the published checksum: hand-editing `distributionUrl` leaves the old checksum behind and the next download fails, and a bare `./gradlew wrapper --gradle-version=X` is refused, since Gradle will not change the version of a checksum-pinned wrapper without a new checksum.
+- Gradle Kotlin DSL (`*.gradle.kts`), wrapper 9.9.4. `gradle-wrapper.properties` pins `distributionSha256Sum`, so the wrapper refuses a distribution whose checksum differs. Upgrade with `make upgrade-wrapper`, which fetches the published checksum: hand-editing `distributionUrl` leaves the old checksum behind and the next download fails, and a bare `./gradlew wrapper --gradle-version=X` is refused, since Gradle will not change the version of a checksum-pinned wrapper without a new checksum.
 - Ktor 3.6.2 (server + client)
 - kotlinx.html / kotlinx.css for HTML/CSS DSL
 - Lets-Plot Kotlin 4.15.0 for the `letsPlot{}` DSL (JS runtime version configurable via `KSlidesConfig.letsPlotJsVersion`, default `4.10.1`)
 - Playwright Java (kslides-export only) for driving headless Chromium during PDF export
-- Kotlinter for linting (ktlint-based) and Detekt 2.0.0-alpha.6 for static analysis (`dev.detekt`), fatal on findings by default (`-Pdetekt.ignoreFailures=true` to downgrade)
+- Kotlinter for linting (ktlint-based) and Detekt 2.0.0-alpha.8 for static analysis (`dev.detekt`), fatal on findings by default (`-Pdetekt.ignoreFailures=true` to downgrade)
 - reveal.js assets live at the repo root in `docs/revealjs/` (single source of truth, committed for GitHub Pages). `kslides-core/build.gradle.kts` grafts them onto the published JAR's classpath at `revealjs/**` via `processResources` so the Ktor static handler can serve them at runtime — there is no checked-in `kslides-core/src/main/resources/revealjs/` directory.
 - All versions — including the JVM toolchain (`jvm`) and the Gradle wrapper distribution (`gradle-wrapper`) — are centralized in `gradle/libs.versions.toml`. The convention plugin reads `jvm` via `VersionCatalogsExtension`, and the `Makefile`'s `upgrade-wrapper` target reads `gradle-wrapper` from the same file.
 
