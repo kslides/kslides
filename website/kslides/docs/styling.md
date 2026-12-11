@@ -26,7 +26,7 @@ A few details worth knowing:
   exactly what you wrote.
 - `customProperty("--r-…", …)` passes through any reveal.js theme variable the DSL doesn't model. Values are emitted verbatim, so they are checked for characters that would end the declaration (`;`, `{`, `}`, `<`) and rejected at the assignment site rather than corrupting the stylesheet.
 
-The [theme example deck](https://kslides.github.io/kslides/docs/theme.html) shows the result, with its own `customTheme {}` source on the second slide.
+The [theme example deck](/docs/theme.html) shows the result, with its own `customTheme {}` source on the second slide.
 
 ## Raw CSS
 

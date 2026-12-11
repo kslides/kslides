@@ -3,7 +3,8 @@ on:
   push:
     branches:
       - master
-      - main
+  # Manual redeploy; the github-pages environment still limits deploys to master.
+  workflow_dispatch:
 permissions: {}
 
 # Allow one Pages deployment at a time; queue rather than cancel an in-progress one.
