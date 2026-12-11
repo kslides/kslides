@@ -20,7 +20,7 @@ class OutputConfig(
   /** When `true`, write static HTML files under [outputDir]. Default `true`. */
   var enableFileSystem = true
 
-  /** Root directory for filesystem-mode output. Default `"docs"` (GitHub Pages / Netlify friendly). */
+  /** Root directory for filesystem-mode output. Default `"docs"` (GitHub Pages friendly). */
   var outputDir = "docs"
 
   /**

@@ -229,6 +229,6 @@ Then:
     Slides.kt (topLeftHref and the srcrefLink account/repo) at your own repo.
   - Rerun the deck (./gradlew run, or the green arrow on 'fun main()' in
     IntelliJ) to regenerate the static HTML in docs/ before publishing to
-    GitHub Pages or Netlify — see README.md for the deployment guides.
+    GitHub Pages — see README.md for the deployment guide.
   - git add -A && git commit -m "Initial commit" when you are ready.
 EOF

@@ -10,7 +10,7 @@ and ship them as a static site or live Ktor server.
 
 ## Why kslides?
 
-- **One source, two output modes** — render to static HTML for Netlify or GitHub Pages, or serve dynamic content over HTTP with Ktor.
+- **One source, two output modes** — render to static HTML for GitHub Pages or any static host, or serve dynamic content over HTTP with Ktor.
 - **Mix authoring styles** — Markdown for prose, raw HTML for fine control, the Kotlin DSL for anything generated.
 - **Hierarchical configuration** — set defaults globally, override per presentation, and tweak per slide.
 - **Live reload while authoring** — with [dev mode](output.md#dev-mode-live-reload), the browser follows your edits and lands you back on the slide you were working on.

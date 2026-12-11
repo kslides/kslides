@@ -12,7 +12,7 @@ kslides can render to two destinations, independently or together. Both are conf
 --8<-- "Output.kt:filesystem"
 ```
 
-Files land under `outputDir` (default `docs/`) — perfect for pushing to GitHub Pages or Netlify.
+Files land under `outputDir` (default `docs/`) — perfect for pushing to GitHub Pages or any static host.
 
 When the deck uses `playground { }`, `letsPlot { }`, or `diagram { }`, kslides emits the iframe content as separate HTML files under `docs/playground/`, `docs/letsPlot/`, and `docs/kroki/` respectively.
 
@@ -103,7 +103,7 @@ HTTP mode addresses them absolutely, which is where the routes are registered.
 
 | You want…                                            | Use                              |
 |------------------------------------------------------|----------------------------------|
-| Deploy to GitHub Pages / Netlify                     | `enableFileSystem = true`        |
+| Deploy to GitHub Pages or another static host        | `enableFileSystem = true`        |
 | Local preview during development                     | `enableHttp = true` (default)    |
 | Render dynamic data per request                      | HTTP only                        |
 | Present live to a remote audience                    | `followAlong = true` (HTTP only) |
