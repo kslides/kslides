@@ -33,6 +33,7 @@ ktlint_standard_indent = disabled
 ktlint_standard_no-consecutive-comments = disabled
 
 [Slides.kt]
+ktlint_standard_semicolon = disabled
 ktlint_standard_statement-wrapping = disabled
 
 [TestLambdas.kt]

@@ -7,7 +7,7 @@ kotlin = "2.5.0"
 # Gradle plugins / build tooling
 detekt = "2.0.0-alpha.8"
 dokka = "2.3.1"
-gradle-plugins = "1.1.10"
+gradle-plugins = "1.2.0"
 maven-publish = "0.37.0"
 versions = "0.67.0"
 
