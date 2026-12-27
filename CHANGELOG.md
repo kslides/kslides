@@ -77,16 +77,23 @@ a `make release` that checks a release before it publishes anything.
 
 ### Build / tooling
 
+- Pull requests go to a new `develop` branch, and `master` holds the last
+  release. `master` moves only when `make release` fast-forwards it to a
+  release, or when a `hotfix/` branch's pull request merges; a new Base Branch
+  check fails any other pull request into it. The docs site deploys from
+  `master` alone, so it describes a version once that version is published.
+  CI runs on both branches, and Dependabot's version updates target `develop`.
 - `make release` cuts a release in one command: it runs `make release-check`,
   then lists the commits since the previous release and the build files they
   changed and asks you to confirm them, since every Gradle run executes that
   code. It then runs the tests and the build, asks before publishing,
-  publishes to Maven Central, and tags the commit and pushes the tag
-  (`make release-tag`), printing the `gh release create` command for the
-  GitHub release last.
+  publishes to Maven Central, tags the commit and pushes the tag
+  (`make release-tag`), and fast-forwards `master` to the release
+  (`make release-promote`), printing the `gh release create` command for the
+  GitHub release last. `RELEASE_BRANCH=master` releases a hotfix.
   `make release-check` publishes nothing and fails, naming each problem, unless
-  the version is final, the checkout is a clean `master` that matches
-  `origin/master`, `CHANGELOG.md` and `RELEASE_NOTES.md` carry the release's
+  the version is final, the checkout is a clean `develop` that matches
+  `origin/develop` and holds everything on `master`, `CHANGELOG.md` and `RELEASE_NOTES.md` carry the release's
   section under the same date, every file that carries the version names the
   new one and none still names the previous one, every CI check on the commit
   passed (and each required job ran), the tag is free or already on this

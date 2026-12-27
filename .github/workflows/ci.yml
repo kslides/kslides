@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [develop, master]
   pull_request:
 
 permissions: {}
@@ -30,8 +30,14 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # setup-gradle saves its cache only on the default branch, master, unless told otherwise. Pull requests go to
+      # develop and master moves only at a release, so their builds would restore a cache as old as the last release.
+      # Pushes to develop save it too, since a pull request restores its base branch's cache and only merged code runs
+      # there; a pull request's own run stays read-only. Every setup-gradle step sets the same (BranchWorkflowTest).
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/master' }}
 
       - name: Build, lint, and run tests
         run: ./gradlew build
