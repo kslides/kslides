@@ -45,13 +45,13 @@ version ahead of it, so a project on Kotlin 2.4 still compiles against kslides
 
 ### Dependencies
 
-The published modules move to kotlin-css 2026.12.1, srcref 2.4.2, Ktor 3.6.2,
-kotlinx.serialization 1.13.0 and common-utils 6.0.0. kotlin-css, srcref and
+The published modules move to kotlin-css 2026.12.5, srcref 2.5.0, Ktor 3.6.3,
+kotlinx.serialization 1.13.0 and common-utils 6.1.0. kotlin-css, srcref and
 Ktor's HTML builder are `api` dependencies, so their newer versions reach your
 compile classpath; the rest are used internally and only change at runtime.
 kotlinx.html, kotlin-logging and Lets-Plot Kotlin are unchanged.
 
-`kslides-export` moves to Playwright 1.65.2. Each Playwright release pins its
+`kslides-export` moves to Playwright 1.66.1. Each Playwright release pins its
 own browser builds, so the first `exportPdf()` after upgrading downloads a new
 Chromium (once; it is cached per user after that). If your CI image bakes in
 Chromium, rerun its install step.
@@ -72,7 +72,7 @@ to confirm, and only then does it test, build, ask, publish, and tag. The
 Maven Central credentials come from the macOS keychain instead of
 `~/.gradle/gradle.properties`, a new `make docker-scan` lists the known CVEs in
 the example app's dependencies, and the build is on Gradle 9.9.4 and the docs
-site on Zensical 0.1.6.
+site on Zensical 0.1.8.
 
 ---
 
