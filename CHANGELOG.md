@@ -9,7 +9,7 @@ Entries for releases prior to 1.0.0 are reconstructed from the git history.
 
 ## [Unreleased]
 
-## [1.6.0] — Unreleased
+## [1.6.0] — 2026-12-27
 
 kslides' behavior is unchanged and there are no API changes. It is a minor
 release rather than a patch because the published modules move to Kotlin
@@ -97,7 +97,9 @@ a `make release` that checks a release before it publishes anything.
   the fat JAR, whose merged contents no longer name most of the packages in it.
 - Gradle wrapper 9.9.1 → 9.9.4, Dokka 2.3.0 → 2.3.1, Detekt 2.0.0-alpha.6 →
   2.0.0-alpha.8, and the `com.pambrose.kotlinter` / `com.pambrose.testing`
-  convention plugins 1.1.9 → 1.1.10. Kotest 6.2.6 → 6.3.0 and Logback 1.6.6 →
+  convention plugins 1.1.9 → 1.2.0, which moves linting to ktlint 2.0. Its
+  `semicolon` rule is off for the example deck's `Slides.kt`, whose slides show
+  parts of that file by line number. Kotest 6.2.6 → 6.3.0 and Logback 1.6.6 →
   1.6.10, used only by the tests and the example app.
 - Kotlin 2.5 checks more of the standard library for discarded return values
   (the build runs `-Xreturn-value-checker=check` on production code), and
