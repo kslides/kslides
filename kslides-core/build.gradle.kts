@@ -38,3 +38,19 @@ tasks.processResources {
         exclude("assets/video.mp4", "assets/beeping.wav", "assets/beeping.txt")
     }
 }
+
+// AgentSkillTest checks the coding-agent plugin against the docs: the plugin and its marketplace, the docs pages its
+// links name, and the docs snippets in the other modules, none of them in this module's test sources. Declared as
+// inputs, a change to one reruns the test rather than leaving its last result up to date.
+tasks.test {
+    val root = rootProject.layout.projectDirectory
+    inputs
+        .files(
+            root.dir("plugins"),
+            root.file(".claude-plugin/marketplace.json"),
+            root.dir("website/kslides/docs"),
+            root.dir("kslides-export/src/test/kotlin/website"),
+            root.dir("kslides-letsplot/src/test/kotlin/website"),
+        ).withPropertyName("agentSkillSources")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}

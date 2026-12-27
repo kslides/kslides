@@ -1,0 +1,16 @@
+{
+  "name": "kslides",
+  "owner": {
+    "name": "Paul Ambrose",
+    "url": "https://github.com/pambrose"
+  },
+  "description": "A skill for coding assistants that write reveal.js presentations with kslides",
+  "plugins": [
+    {
+      "name": "kslides",
+      "source": "./plugins/kslides",
+      "description": "Writes reveal.js presentations with kslides, the Kotlin DSL: Markdown, HTML, and DSL slides, the config cascade, themes and styling, static and served output, live reload, follow-along presenting, and PDF export",
+      "category": "development"
+    }
+  ]
+}

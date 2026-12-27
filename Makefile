@@ -2,7 +2,7 @@
         fatjar uber dist docker-scan deps process-resources versions versions-all dev-server kroki-start kroki-stop \
         pdf clean-pdf kdocs zizmor check-site upgrade-site clean-site site \
         publish-local publish-local-snapshot publish-snapshot publish-maven-central upgrade-wrapper \
-        release release-check release-tag _confirm-release \
+        release release-check release-tag _confirm-release _review-release-changes \
         _check-gpg-env _check-maven-central-env _require-kroki _require-version _require-gradle-version
 
 VERSION := $(shell sed -n 's/^version=\(.*\)/\1/p' gradle.properties)
@@ -26,9 +26,10 @@ VERSION_RE = $(subst .,\.,$(VERSION))
 DATE_SEP := —
 # The files a release bumps to the new version (the Releasing section of CLAUDE.md); release-check fails if one doesn't
 # mention VERSION, or still has the previous release's version where a release bumps it. Keep this list in step with
-# that section.
+# that section. The coding-agent plugin's manifest and skill name the release they describe.
 RELEASE_VERSION_FILES := README.md llms.txt CLAUDE.md website/kslides/docs/installation.md \
-	website/kslides/docs/extensions/letsplot.md
+	website/kslides/docs/extensions/letsplot.md plugins/kslides/.claude-plugin/plugin.json \
+	plugins/kslides/skills/kslides/SKILL.md
 # The CI jobs that must have passed for the release commit, as workflow-file/job-name, separated by semicolons since
 # job names hold spaces. make release itself runs only the tests and the build, so these are what cover the Dokka
 # build, the workflow audit, and the docs site, which docs.yml builds and deploys on every push to master. The
@@ -38,6 +39,10 @@ RELEASE_VERSION_FILES := README.md llms.txt CLAUDE.md website/kslides/docs/insta
 RELEASE_REQUIRED_JOBS := ci.yml/Build & Test;dokka.yml/Build Dokka docs;zizmor.yml/Audit GitHub Actions;\
 	docs.yml/Build site;docs.yml/Deploy to GitHub Pages
 
+# The signing key's passphrase comes from the keychain entry gradle-signing-password (account gpg-signing), added with
+#   security add-generic-password -a gpg-signing -s gradle-signing-password -T "" -w
+# -T "" trusts no app with the entry, so macOS asks before every read, this Makefile's included. Without it, the
+# security command that adds the entry can read it again silently, and so can any build script that runs it.
 GPG_ENV = \
 	ORG_GRADLE_PROJECT_signingInMemoryKey="$$(gpg --armor --export-secret-keys $$GPG_SIGNING_KEY_ID)" \
 	ORG_GRADLE_PROJECT_signingInMemoryKeyId="$$GPG_SIGNING_KEY_ID" \
@@ -48,9 +53,10 @@ GPG_ENV = \
 # maven-central), shared by every repository that publishes this way. They reach only the publishing commands, as the
 # vanniktech plugin's mavenCentralUsername and mavenCentralPassword, never ~/.gradle/gradle.properties, which every
 # Gradle build on the machine is given. Add them once with
-#   security add-generic-password -a maven-central -s maven-central-username -U -w
-#   security add-generic-password -a maven-central -s maven-central-password -U -w
-# each of which asks for the value, so it stays out of the shell's history.
+#   security add-generic-password -a maven-central -s maven-central-username -T "" -w
+#   security add-generic-password -a maven-central -s maven-central-password -T "" -w
+# each of which asks for the value, so it stays out of the shell's history, and trusts no app with it (-T "", as for
+# the passphrase above). To replace an entry, delete it first: security delete-generic-password -a <account> -s <entry>.
 MAVEN_CENTRAL_ENV = \
 	ORG_GRADLE_PROJECT_mavenCentralUsername="$$(security find-generic-password -a "maven-central" -s "maven-central-username" -w)" \
 	ORG_GRADLE_PROJECT_mavenCentralPassword="$$(security find-generic-password -a "maven-central" -s "maven-central-password" -w)"
@@ -214,7 +220,7 @@ release-check: _require-version _check-gpg-env _check-maven-central-env  ## Fail
 	@prev=$$(awk -v h='## [$(VERSION)]' 'f && /^## \[/ { sub(/^## \[/, ""); sub(/\].*/, ""); print; exit } index($$0, h) == 1 { f = 1 }' CHANGELOG.md); \
 	[ -n "$$prev" ] || { echo "ERROR: CHANGELOG.md has no release section below [$(VERSION)]" >&2; exit 1; }; \
 	p=$$(printf '%s' "$$prev" | sed 's/\./\\./g'); \
-	stale=$$(grep -nE "com\.kslides:kslides-[a-z]+:$$p([^0-9.]|\$$)|kslides = \"$$p\"|\`kslides\` $$p |\(latest: $$p\)|current version is \`$$p\`|tag \`$$p\`|release \`v$$p\`" \
+	stale=$$(grep -nE "com\.kslides:kslides-[a-z]+:$$p([^0-9.]|\$$)|kslides = \"$$p\"|\`kslides\` $$p |\(latest: $$p\)|current version is \`$$p\`|tag \`$$p\`|release \`v$$p\`|\"version\": \"$$p\"" \
 		$(RELEASE_VERSION_FILES) | sed 's/^/  /'); \
 	[ -z "$$stale" ] || { printf 'ERROR: still at the previous version, %s (the Releasing section of CLAUDE.md):\n%s\n' "$$prev" "$$stale" >&2; exit 1; }
 	@tagged=$$(git rev-parse -q --verify "refs/tags/$(VERSION)^{commit}"); \
@@ -257,14 +263,38 @@ _confirm-release:
 	@echo "  Git tag:       $(VERSION), on $$(git rev-parse --short HEAD), pushed to origin"
 	@printf 'Continue? [y/N] ' && read ans && [ "$$ans" = "y" ] || { echo "Nothing published."; exit 1; }
 
-# Each step runs only if the one before it passed, so nothing is published until the checkout passes release-check, the
-# test suite, and the release build (lint and Detekt included). It then publishes to Maven Central and pushes the
-# release tag, which the GitHub release attaches to; the GitHub release is printed as the next step. The docs site needs
-# no step of its own: docs.yml deploys every push to master, so the release commit's pages are already live, and
-# release-check requires that deploy to have passed. After a partial release, finish with the remaining targets:
-# release-check refuses a version already on Maven Central.
+# The files that run on every Gradle call, an IDE's Gradle sync included, before any task does
+BUILD_LOGIC_PATHS := buildSrc gradle gradlew gradlew.bat '*.gradle.kts' gradle.properties Makefile
+
+# Every Gradle run executes the checkout's build scripts, and make tests its test code as well, and the publish step hands
+# that code the signing key and the Maven Central token. A change merged with a stolen write token would run here, so
+# before any Gradle run this lists the commits since the previous release and the build-logic files they changed, and
+# asks to go on. The keychain entries ask before every read, and nothing reads them between release-check and the
+# publish step, so a keychain dialog in that stretch is not this release's: deny it.
+_review-release-changes:
+	@prev=$$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null) \
+		|| { echo "ERROR: no earlier release tag to compare HEAD with" >&2; exit 1; }; \
+	echo "Commits since $$prev, whose code the tests, the build, and the publish step run:"; \
+	git log --no-merges --format='  %h %as %s' "$$prev..HEAD"; \
+	changed=$$(git diff --stat=120 "$$prev..HEAD" -- $(BUILD_LOGIC_PATHS)); \
+	if [ -n "$$changed" ]; then \
+		echo "Build logic changed since $$prev (it runs on every Gradle call):"; echo "$$changed" | sed 's/^/  /'; \
+	else \
+		echo "No build logic changed since $$prev."; \
+	fi; \
+	echo "Nothing reads the keychain again until \"About to publish\"; deny any keychain dialog before then."; \
+	printf 'Did you make or review every commit above? [y/N] '; \
+	read ans && [ "$$ans" = "y" ] || { echo "Stopped before running Gradle."; exit 1; }
+
+# Each step runs only if the one before it passed, so nothing is published until the checkout passes release-check, you
+# confirm the commits since the previous release, and the test suite and the release build (lint and Detekt included)
+# pass. It then publishes to Maven Central and pushes the release tag, which the GitHub release attaches to; the GitHub
+# release is printed as the next step. The docs site needs no step of its own: docs.yml deploys every push to master, so
+# the release commit's pages are already live, and release-check requires that deploy to have passed. After a partial
+# release, finish with the remaining targets: release-check refuses a version already on Maven Central.
 release:  ## Gate, test, build, publish VERSION to Maven Central (asks first), then tag it
 	$(MAKE) release-check
+	@$(MAKE) --no-print-directory _review-release-changes
 	$(MAKE) tests
 	$(MAKE) build
 	@$(MAKE) --no-print-directory _confirm-release
@@ -321,7 +351,7 @@ _check-gpg-env:
 _check-maven-central-env:
 	@for entry in maven-central-username maven-central-password; do \
 		if [ -z "$$(security find-generic-password -a 'maven-central' -s "$$entry" -w 2>/dev/null)" ]; then \
-			echo "ERROR: keychain entry '$$entry' (account 'maven-central') is missing or empty; add it with: security add-generic-password -a maven-central -s $$entry -U -w" >&2; \
+			echo "ERROR: keychain entry '$$entry' (account 'maven-central') is missing or empty; add it with: security add-generic-password -a maven-central -s $$entry -T \"\" -w" >&2; \
 			exit 1; \
 		fi; \
 	done

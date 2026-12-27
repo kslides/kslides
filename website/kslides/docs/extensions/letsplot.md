@@ -20,28 +20,11 @@ dependencies {
 ## A simple plot
 
 ```kotlin
-import com.kslides.kslides
-import com.kslides.letsplot.letsPlot
-import org.jetbrains.letsPlot.geom.geomPoint
-import org.jetbrains.letsPlot.letsPlot as plot
-
-fun main() {
-  kslides {
-    presentation {
-      dslSlide {
-        content {
-          letsPlot {
-            figure = plot(mapOf(
-              "x" to (1..10).toList(),
-              "y" to (1..10).map { it * it },
-            )) + geomPoint { x = "x"; y = "y" }
-          }
-        }
-      }
-    }
-  }
-}
+--8<-- "LetsPlot.kt:basic"
 ```
+
+`letsPlot { }` is kslides' block, imported from `com.kslides`; inside it, `letsPlot(data)` is
+Lets-Plot's own function, which starts the figure the block returns.
 
 ## Output behavior
 
@@ -50,13 +33,10 @@ fun main() {
 
 ## Configuring the JS runtime
 
-The Lets-Plot JS runtime version is configurable on the global config:
+The Lets-Plot JS runtime version is configurable in `kslidesConfig { }`:
 
 ```kotlin
-kslides {
-  letsPlotJsVersion = "4.9.0"
-  // ...
-}
+--8<-- "LetsPlot.kt:js-version"
 ```
 
 The default tracks the matched runtime for the bundled `lets-plot-kotlin` version.

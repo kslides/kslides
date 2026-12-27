@@ -12,6 +12,30 @@ kslides' behavior is unchanged, so upgrading is a version bump, as long as
 your project is on Kotlin 2.4 or newer. That requirement is new, and it is why
 this is 1.6.0 rather than 1.5.3.
 
+### A skill for your coding agent
+
+If a coding agent, such as Claude Code or Codex, writes your slides, it can now
+install a kslides skill:
+
+```text
+/plugin install kslides --marketplace kslides/kslides
+```
+
+The skill tells the agent how to set up a project, which slide type fits what,
+how to configure and style a deck, how to write, serve, present, and export it,
+and why a build fails or a slide renders wrong. It also carries the rules
+agents tend to miss, such as escaping `<` in an `htmlSlide` and keeping
+`include()` inside its slide block. Its Kotlin examples come from the docs,
+which the kslides build compiles, so they are ones that work.
+[Using a coding agent](https://www.kslides.com/coding-agents/) explains how to
+install it, how to use it with other coding agents, and gives a block of rules
+to paste into your presentation repository's `AGENTS.md`. `llms.txt` is now
+published at [www.kslides.com/llms.txt](https://www.kslides.com/llms.txt) as
+well.
+
+The Lets-Plot page's example also works now: it imported `letsPlot { }` from
+the wrong package and assigned a property the block doesn't have.
+
 ### Kotlin 2.5
 
 kslides is now built with Kotlin 2.5.0, so it brings kotlin-stdlib 2.5.0 onto
@@ -21,13 +45,13 @@ version ahead of it, so a project on Kotlin 2.4 still compiles against kslides
 
 ### Dependencies
 
-The published modules move to kotlin-css 2026.12.1, srcref 2.4.2, Ktor 3.6.2,
-kotlinx.serialization 1.13.0 and common-utils 6.0.0. kotlin-css, srcref and
+The published modules move to kotlin-css 2026.12.5, srcref 2.5.0, Ktor 3.6.3,
+kotlinx.serialization 1.13.0 and common-utils 6.1.0. kotlin-css, srcref and
 Ktor's HTML builder are `api` dependencies, so their newer versions reach your
 compile classpath; the rest are used internally and only change at runtime.
 kotlinx.html, kotlin-logging and Lets-Plot Kotlin are unchanged.
 
-`kslides-export` moves to Playwright 1.65.2. Each Playwright release pins its
+`kslides-export` moves to Playwright 1.66.1. Each Playwright release pins its
 own browser builds, so the first `exportPdf()` after upgrading downloads a new
 Chromium (once; it is cached per user after that). If your CI image bakes in
 Chromium, rerun its install step.
@@ -43,11 +67,12 @@ so bookmarks keep working.
 Releases now go through `make release`, which first runs `make release-check`:
 it refuses to publish unless the checkout is a clean, CI-green `master`, the
 changelogs and every versioned snippet agree on the new version, and nothing is
-on Maven Central yet. Only then does it test, build, ask, publish, and tag. The
+on Maven Central yet. It then lists the commits since the last release for you
+to confirm, and only then does it test, build, ask, publish, and tag. The
 Maven Central credentials come from the macOS keychain instead of
 `~/.gradle/gradle.properties`, a new `make docker-scan` lists the known CVEs in
 the example app's dependencies, and the build is on Gradle 9.9.4 and the docs
-site on Zensical 0.1.6.
+site on Zensical 0.1.8.
 
 ---
 

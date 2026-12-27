@@ -2,6 +2,9 @@
 
 package website
 
+import com.kslides.AssetOrigin
+import com.kslides.CssFile
+import com.kslides.JsFile
 import com.kslides.PresentationTheme
 import com.kslides.config.LogoPosition
 import com.kslides.kslides
@@ -157,3 +160,36 @@ fun sharedCodeFont() {
   }
 }
 // --8<-- [end:code-shared]
+
+fun fontSizes() {
+  kslides {
+    presentation {
+      // --8<-- [start:font-sizes]
+      presentationConfig {
+        slideConfig {
+          codeFontSize = "0.60em"   // default for all slides
+          codeWrap = true           // wrap long code lines
+        }
+      }
+
+      markdownSlide {
+        slideConfig {
+          fontSize = "34px"         // this slide only
+          codeFontSize = "0.40em"
+        }
+      }
+      // --8<-- [end:font-sizes]
+    }
+  }
+}
+
+fun ownStylesheet() {
+  kslides {
+    // --8<-- [start:css-files]
+    kslidesConfig {
+      cssFiles += CssFile("css/site.css", origin = AssetOrigin.OUTPUT_ROOT)
+      jsFiles += JsFile("js/site.js", origin = AssetOrigin.OUTPUT_ROOT)
+    }
+    // --8<-- [end:css-files]
+  }
+}

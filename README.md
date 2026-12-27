@@ -62,6 +62,19 @@ Or, from a local clone of this repo:
 The title defaults to the project name when `--title` is omitted. When it finishes,
 the script prints the build/run commands for the new project.
 
+### Building with a coding agent
+
+A coding agent, such as Claude Code or Codex, that writes presentations with kslides can install the
+kslides skill, whose examples the kslides build compiles:
+
+```text
+/plugin install kslides --marketplace kslides/kslides
+```
+
+[Using a coding agent](https://www.kslides.com/coding-agents/) gives the commands for earlier
+Claude Code versions and other coding agents, and a block of rules to paste into a presentation
+repository's `AGENTS.md`.
+
 ## Defining a Presentation
 
 A presentation is created using

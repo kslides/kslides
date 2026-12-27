@@ -15,8 +15,45 @@ kslides' behavior is unchanged and there are no API changes. It is a minor
 release rather than a patch because the published modules move to Kotlin
 2.5.0, which raises the oldest Kotlin a project using kslides can be on from
 2.3 to 2.4. Dependencies move onto current versions, the docs site moves to
-kslides.com, and the build gains a `make release` that checks a release before
-it publishes anything.
+kslides.com, coding agents get a kslides skill to install, and the build gains
+a `make release` that checks a release before it publishes anything.
+
+### Added
+
+- A Claude Code plugin, `plugins/kslides`, with a skill for the coding agents
+  of people who write presentations with kslides. The repository's
+  `.claude-plugin/marketplace.json` lists it, so
+  `/plugin install kslides --marketplace kslides/kslides` installs it. The
+  skill, in the Agent Skills format that other coding agents read too, covers
+  setting up a project, the three slide types and their escaping rules,
+  include(), the extensions, the config cascade, themes and font sizes, asset
+  paths, static and HTTP output, live reload, follow-along presenting, PDF
+  export, and troubleshooting. Each of its Kotlin examples is a section of a
+  docs snippet the build compiles, and `AgentSkillTest` fails an example that
+  drifts from its section, a link that doesn't reach its page and heading, and
+  a plugin version or coordinate other than the release the docs give.
+- A [Using a coding agent](https://www.kslides.com/coding-agents/) page on the
+  docs site, in the nav and linked from the home page and the README: how to
+  install the skill in Claude Code or copy it for another coding agent, and a
+  block of rules to paste into a presentation repository's `AGENTS.md`.
+- `llms.txt` is published at the docs site's root,
+  [www.kslides.com/llms.txt](https://www.kslides.com/llms.txt), where coding
+  agents look for it.
+
+### Fixed
+
+- The Lets-Plot page's example didn't compile: it imported `letsPlot { }` from
+  a `com.kslides.letsplot` package that doesn't exist (the import is
+  `com.kslides.letsPlot`) and assigned a `figure` property the block doesn't
+  have (the block returns the figure). It is now a snippet the build compiles,
+  as is the page's `letsPlotJsVersion` example, which set the version outside
+  the `kslidesConfig { }` block that holds it.
+- `llms.txt` and the Configuration page put the Kroki endpoint in
+  `diagramConfig { }`. It is `kslidesConfig { krokiUrl }`.
+- The HTML slides page's escaping example and the Styling page's font-size and
+  stylesheet-file examples are now compiled snippets too.
+- The Styling page's kotlinx.css link went to a wiki page that doesn't exist. It
+  goes to the README of kotlin-css, the library kslides uses.
 
 ### Changed
 
@@ -24,12 +61,12 @@ it publishes anything.
   kotlin-stdlib 2.5.0. A Kotlin compiler reads metadata up to one minor version
   ahead of itself, so projects that use kslides need Kotlin 2.4 or newer.
 - Dependencies refreshed. On consumers' compile classpath (`api`): kotlin-css
-  2026.11.1 → 2026.12.1, srcref 2.4.0 → 2.4.2, and Ktor's
-  `ktor-server-html-builder` 3.6.1 → 3.6.2. At runtime only: the rest of Ktor
-  (server and client) 3.6.1 → 3.6.2, kotlinx.serialization 1.12.0 → 1.13.0,
-  and common-utils 5.2.0 → 6.0.0. kotlinx.html, kotlin-logging and Lets-Plot
+  2026.11.1 → 2026.12.5, srcref 2.4.0 → 2.5.0, and Ktor's
+  `ktor-server-html-builder` 3.6.1 → 3.6.3. At runtime only: the rest of Ktor
+  (server and client) 3.6.1 → 3.6.3, kotlinx.serialization 1.12.0 → 1.13.0,
+  and common-utils 5.2.0 → 6.1.0. kotlinx.html, kotlin-logging and Lets-Plot
   Kotlin are unchanged.
-- `kslides-export` moves to Playwright 1.65.2 (was 1.64.0). Playwright pins its
+- `kslides-export` moves to Playwright 1.66.1 (was 1.64.0). Playwright pins its
   browser builds per release, so the first export after upgrading downloads a
   new Chromium, once. A CI image that pre-installs Chromium needs its install
   step rerun.
@@ -41,9 +78,12 @@ it publishes anything.
 ### Build / tooling
 
 - `make release` cuts a release in one command: it runs `make release-check`,
-  then the tests and the build, asks before publishing, publishes to Maven
-  Central, and tags the commit and pushes the tag (`make release-tag`), printing
-  the `gh release create` command for the GitHub release last.
+  then lists the commits since the previous release and the build files they
+  changed and asks you to confirm them, since every Gradle run executes that
+  code. It then runs the tests and the build, asks before publishing,
+  publishes to Maven Central, and tags the commit and pushes the tag
+  (`make release-tag`), printing the `gh release create` command for the
+  GitHub release last.
   `make release-check` publishes nothing and fails, naming each problem, unless
   the version is final, the checkout is a clean `master` that matches
   `origin/master`, `CHANGELOG.md` and `RELEASE_NOTES.md` carry the release's
@@ -57,15 +97,15 @@ it publishes anything.
   the fat JAR, whose merged contents no longer name most of the packages in it.
 - Gradle wrapper 9.9.1 → 9.9.4, Dokka 2.3.0 → 2.3.1, Detekt 2.0.0-alpha.6 →
   2.0.0-alpha.8, and the `com.pambrose.kotlinter` / `com.pambrose.testing`
-  convention plugins 1.1.9 → 1.1.10. Kotest 6.2.6 → 6.2.7 and Logback 1.6.6 →
-  1.6.8, used only by the tests and the example app.
+  convention plugins 1.1.9 → 1.1.10. Kotest 6.2.6 → 6.3.0 and Logback 1.6.6 →
+  1.6.10, used only by the tests and the example app.
 - Kotlin 2.5 checks more of the standard library for discarded return values
   (the build runs `-Xreturn-value-checker=check` on production code), and
   flagged the follow-along server ignoring the `Result` of closing a superseded
   presenter's connection. That close is best-effort by design, so the result is
   now discarded explicitly with `val _ =`, keeping the compile warning-free.
-- Docs site: Zensical 0.1.1 → 0.1.6 (zensical-ui 0.0.42 → 0.0.45), with
-  Python-Markdown 3.11.3 → 3.11.4 and pymdown-extensions 13.0 → 13.1.2.
+- Docs site: Zensical 0.1.1 → 0.1.8 (zensical-ui 0.0.42 → 0.0.47), with
+  Python-Markdown 3.11.3 → 3.11.5 and pymdown-extensions 13.0 → 14.0.1.
 - `make publish-snapshot` and `make publish-maven-central` read the Central
   Portal credentials (a central.sonatype.com user token's name and password)
   from the macOS keychain, as they already did the signing key's passphrase:
@@ -76,7 +116,8 @@ it publishes anything.
   machine can read them. A new `_check-maven-central-env` prerequisite stops
   either target before Gradle starts if an entry is missing or empty, naming
   the entry (never its value) and the `security add-generic-password` command
-  that adds it.
+  that adds it. That command, like the one the Makefile documents for the
+  passphrase, passes `-T ""`, so macOS asks before every read of the entry.
 
 ## [1.5.2] — 2026-11-10
 

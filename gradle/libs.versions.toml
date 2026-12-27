@@ -12,27 +12,27 @@ maven-publish = "0.37.0"
 versions = "0.67.0"
 
 # Kotlin / kotlinx libraries
-css = "2026.12.1"
+css = "2026.12.5"
 kotlinx-html = "0.12.0"
 serialization = "1.13.0"
 
 # Ktor
-ktor = "3.6.2"
+ktor = "3.6.3"
 
 # Logging
-logback = "1.6.8"
+logback = "1.6.10"
 logging = "8.0.7"
 
 # Testing
 junit4 = "4.13.2"
-kotest = "6.2.7"
+kotest = "6.3.0"
 
 # Domain libraries
-common-utils = "6.0.0"
+common-utils = "6.1.0"
 commons-text = "1.15.0"
 letsplot = "4.15.0"
-playwright = "1.65.2"
-srcref = "2.4.2"
+playwright = "1.66.1"
+srcref = "2.5.0"
 
 [libraries]
 # Kotlin / kotlinx libraries

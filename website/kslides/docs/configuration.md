@@ -61,7 +61,7 @@ Some settings are grouped into their own blocks rather than sitting flat on `pre
 | `menuConfig { }`         | The reveal.js slide-menu plugin                                             |
 | `copyCodeConfig { }`     | The copy-to-clipboard button on code blocks                                 |
 | `playgroundConfig { }`   | Kotlin Playground iframe defaults                                           |
-| `diagramConfig { }`      | Kroki endpoint and diagram defaults                                         |
+| `diagramConfig { }`      | Kroki diagram defaults; the endpoint itself is `kslidesConfig { krokiUrl }` |
 | `letsPlotIframeConfig{}` | Lets-Plot iframe defaults                                                   |
 
 `output { }` has one of its own: `pdf { }`, covering [PDF export](pdf-export.md) — output directory, page size, per-deck `exclude()`, and browser selection.

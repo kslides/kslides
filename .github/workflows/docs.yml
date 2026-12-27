@@ -51,6 +51,10 @@ jobs:
         run: |
           mkdir -p website/kslides/site/docs
           cp -R docs/. website/kslides/site/docs/
+      # Coding agents read it at the site's root (www.kslides.com/llms.txt), as the llms.txt convention has it.
+      - name: Copy llms.txt into the published site
+        working-directory: ${{ github.workspace }}
+        run: cp llms.txt website/kslides/site/llms.txt
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: website/kslides/site
