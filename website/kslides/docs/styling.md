@@ -4,7 +4,7 @@ icon: lucide/palette
 
 # Styling
 
-Each presentation has its own CSS. You can attach styles either as a raw string or via the [kotlinx.css](https://github.com/Kotlin/kotlinx.html/wiki/Getting-started-with-kotlinx.css) DSL — and you can mix the two on the same presentation. For brand-level styling, start with the typed `customTheme {}` block below before reaching for raw CSS.
+Each presentation has its own CSS. You can attach styles either as a raw string or via the [kotlinx.css](https://github.com/JetBrains/kotlin-wrappers/blob/master/kotlin-css/README.md) DSL — and you can mix the two on the same presentation. For brand-level styling, start with the typed `customTheme {}` block below before reaching for raw CSS.
 
 ## Custom themes
 

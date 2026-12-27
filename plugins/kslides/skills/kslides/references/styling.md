@@ -135,7 +135,7 @@ markdownSlide {
 
 ## CSS
 
-What config doesn't cover goes in CSS, as a string or with the [kotlinx.css](https://github.com/Kotlin/kotlinx.html)
+What config doesn't cover goes in CSS, as a string or with the [kotlinx.css](https://github.com/JetBrains/kotlin-wrappers/blob/master/kotlin-css/README.md)
 DSL in `css { }`. At the `kslides { }` level it applies to every presentation, and at the `presentation { }` level to
 one:
 
