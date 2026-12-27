@@ -274,7 +274,7 @@ _review-release-changes:
 	@prev=$$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null) \
 		|| { echo "ERROR: no earlier release tag to compare HEAD with" >&2; exit 1; }; \
 	echo "Commits since $$prev, whose code the tests, the build, and the publish step run:"; \
-	git log --no-merges --format='  %h %as %s' "$$prev..HEAD"; \
+	git --no-pager log --no-merges --format='  %h %as %s' "$$prev..HEAD"; \
 	changed=$$(git diff --stat=120 "$$prev..HEAD" -- $(BUILD_LOGIC_PATHS)); \
 	if [ -n "$$changed" ]; then \
 		echo "Build logic changed since $$prev (it runs on every Gradle call):"; echo "$$changed" | sed 's/^/  /'; \
