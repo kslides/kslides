@@ -1,0 +1,33 @@
+; The block the Using a coding agent page gives for a presentation repository's AGENTS.md. A coding agent reads it in
+; that repository, so AgentSkillTest checks that it nests under a ## heading, holds no fence, links to the docs site
+; absolutely and to pages it has, and names no version, which would go stale.
+; --8<-- [start:agents-md]
+## kslides
+
+This repository's presentations are written with kslides, a Kotlin DSL for reveal.js:
+each `presentation { }` in `kslides { }` becomes an HTML deck, written as a static site
+under `docs/`, served by an embedded Ktor server, or both.
+
+- **Read the docs first.** Before writing or changing slides, use the kslides skill if
+  it's installed, or else read https://www.kslides.com/llms.txt, then the pages it links
+  to for the task. Write for the kslides release this project's build names.
+- **`htmlSlide` content is parsed as XML.** Close every tag (`<br/>`), and write a `<`
+  that doesn't open a tag as `&lt;`: a bare `<` fails the build for every deck.
+  Markdown and DSL slides take text as written, so `List<String>` needs no escaping.
+- **Keep `include()` inside the slide block it fills.** Its escaping is chosen by the
+  block it is written in, so from a helper function a slide shows `&quot;` as text.
+- **Configure before writing CSS.** Size text and code with `slideConfig { fontSize;
+  codeFontSize; codeWrap }`, set on a slide or deck-wide, never on a `verticalSlides`
+  stack, where they do nothing. Brand a deck with `customTheme { }`.
+- **Write asset paths relative to the output root,** such as `images/logo.png`, with no
+  `../` and no leading `/`. Links, and paths inside Markdown or HTML content, are
+  relative to the deck. See https://www.kslides.com/output/#asset-paths.
+- **Prefer `mermaid()` to `diagram("mermaid")`:** it renders offline, where `diagram()`
+  needs a Kroki server while the decks are generated.
+- **An edit needs a restart.** Slides are compiled Kotlin: rerun the deck's `main()`,
+  or use `output { devMode = true }` with `kslides-dev.sh`, which restart on each save;
+  `./gradlew -t run` can't. Turn `devMode` off for the run that writes the published
+  `docs/`.
+- **Check what you wrote** by running the deck and stepping through every slide you
+  changed at http://localhost:8080/.
+; --8<-- [end:agents-md]

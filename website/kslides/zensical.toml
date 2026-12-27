@@ -53,6 +53,7 @@ nav = [
   { "📽️ Example Slides" = "docs/index.html" },
   { "Installation" = "installation.md" },
   { "Quickstart" = "quickstart.md" },
+  { "Coding agents" = "coding-agents.md" },
   { "Slides" = [
       { "Overview" = "slides/index.md" },
       { "Markdown slides" = "slides/markdown.md" },
@@ -369,6 +370,7 @@ pygments_lang_class = true
 base_path = [
   "../../kslides-core/src/test/kotlin/website",
   "../../kslides-export/src/test/kotlin/website",
+  "../../kslides-letsplot/src/test/kotlin/website",
 ]
 check_paths = true
 dedent_subsections = true

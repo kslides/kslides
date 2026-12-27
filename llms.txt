@@ -79,7 +79,7 @@ Configured in the `output{}` block:
 
 - `playground {}` — Embeds an interactive [Kotlin Playground](https://github.com/JetBrains/kotlin-playground) iframe
 - `mermaid(source)` — Renders a [Mermaid](https://mermaid.js.org) diagram client-side from a runtime bundled with kslides. No network access or external server, so decks work offline. Mermaid's dark theme is selected automatically for dark reveal.js themes; diagrams render lazily as their slide becomes visible. Since it takes a `String`, the source can come from `include()`.
-- `diagram {}` — Generates diagrams via [Kroki](https://kroki.io/) (PlantUML, Mermaid, Graphviz, etc.), rendered server-side to a static image. The Kroki endpoint is configurable via `diagramConfig.krokiUrl`; a local Kroki server can be started from the `kroki/` directory with `docker-compose up -d` to avoid public-server rate limits. Prefer `mermaid()` for Mermaid diagrams; use `diagram {}` for formats Mermaid doesn't cover.
+- `diagram {}` — Generates diagrams via [Kroki](https://kroki.io/) (PlantUML, Mermaid, Graphviz, etc.), rendered server-side to a static image. The Kroki endpoint is configurable via `kslidesConfig { krokiUrl }` (default `https://kroki.io`); a local Kroki server can be started from the `kroki/` directory with `docker-compose up -d` to avoid public-server rate limits. Prefer `mermaid()` for Mermaid diagrams; use `diagram {}` for formats Mermaid doesn't cover.
 - `codeSnippet {}` — Syntax-highlighted code block with reveal.js highlight plugin
 - `letsPlot {}` — Embeds [Lets-Plot](https://lets-plot.org/kotlin/) visualization iframes (requires the `kslides-letsplot` module). The JS runtime version is configurable via `kslidesConfig.letsPlotJsVersion`.
 
@@ -216,6 +216,7 @@ dependencies {
 ## Documentation
 
 - [Docs site](https://www.kslides.com/): Zensical-built user guide (root of the GitHub Pages site)
+- [Using a coding agent](https://www.kslides.com/coding-agents/): The kslides skill for Claude Code and other coding agents (`/plugin install kslides --marketplace kslides/kslides`), and rules to paste into a presentation repository's `AGENTS.md`
 - [API reference](https://www.kslides.com/api-docs/): Dokka-generated KDoc HTML
 - [README](https://github.com/kslides/kslides/blob/master/README.md): DSL reference and usage guide
 - [Template repo](https://github.com/kslides/kslides-template): Starting point for new presentations

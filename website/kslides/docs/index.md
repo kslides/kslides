@@ -37,6 +37,7 @@ curl -fsSL https://raw.githubusercontent.com/kslides/kslides/master/kslides-init
 
 - [Installation](installation.md) — scaffold a project, or add kslides to an existing Gradle build.
 - [Quickstart](quickstart.md) — build your first deck end-to-end.
+- [Using a coding agent](coding-agents.md) — a skill and repository rules for Claude Code, Codex, and other coding agents.
 - [Slides](slides/index.md) — Markdown, HTML, and DSL slide types.
 - [Configuration](configuration.md) — the global → presentation → slide cascade.
 - [Output modes](output.md) — static site, Ktor server, and live-reload dev mode.

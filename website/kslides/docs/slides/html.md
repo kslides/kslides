@@ -32,13 +32,7 @@ Need to generate just part of an HTML slide programmatically? Reach for [DSL sli
 be closed and a `<` that is not opening a tag has to be escaped:
 
 ```kotlin
-htmlSlide {
-  content {
-    """
-    <p>Write generics as List&lt;String&gt;, and close void elements: <br/></p>
-    """
-  }
-}
+--8<-- "HtmlSlides.kt:angle-brackets"
 ```
 
 Ampersands need no such care: `&`, `&nbsp;` and `&mdash;` are repaired for you. If a `<` does slip

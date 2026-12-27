@@ -55,10 +55,7 @@ For CSS you'd rather keep in a file than inline, add it to `cssFiles`. Say where
 want for your own file:
 
 ```kotlin
-kslidesConfig {
-  cssFiles += CssFile("css/site.css", origin = AssetOrigin.OUTPUT_ROOT)
-  jsFiles += JsFile("js/site.js", origin = AssetOrigin.OUTPUT_ROOT)
-}
+--8<-- "Styling.kt:css-files"
 ```
 
 `OUTPUT_ROOT` publishes the file alongside your decks and resolves it from whatever depth a deck
@@ -88,19 +85,7 @@ css += """
 Slide and code font sizes are plain config values — no CSS required. All three cascade from `kslides { }` → `presentation { }` → slide, same as any other [configuration](configuration.md) property:
 
 ```kotlin
-presentationConfig {
-  slideConfig {
-    codeFontSize = "0.60em"   // default for all slides
-    codeWrap = true           // wrap long code lines
-  }
-}
-
-markdownSlide {
-  slideConfig {
-    fontSize = "34px"         // this slide only
-    codeFontSize = "0.40em"
-  }
-}
+--8<-- "Styling.kt:font-sizes"
 ```
 
 - `fontSize` — font size for all content on the slide (any CSS length). Themes size headings in `em`, so everything scales together.
