@@ -166,8 +166,7 @@ check-site:  ## Check for outdated website dependencies
 upgrade-site:  ## Upgrade the website dependencies
 	cd $(WEBSITE_DIR) && env -u VIRTUAL_ENV uv lock --upgrade
 
-clean-site:  ## Remove generated docs and Zensical site artifacts
-	rm -rf docs/playground docs/letsPlot docs/kroki
+clean-site:  ## Remove the Zensical site artifacts
 	rm -rf $(SITE_DIR)/site $(SITE_DIR)/.cache
 
 site: clean-site  ## Serve the Zensical docs site locally

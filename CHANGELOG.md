@@ -106,6 +106,10 @@ a `make release` that checks a release before it publishes anything.
   flagged the follow-along server ignoring the `Result` of closing a superseded
   presenter's connection. That close is best-effort by design, so the result is
   now discarded explicitly with `val _ =`, keeping the compile warning-free.
+- `make site` no longer deletes the committed example slides under
+  `docs/kroki`, `docs/letsPlot` and `docs/playground`. Its `clean-site` step
+  removed them, though the docs site isn't built from them, and nothing in
+  `make site` put them back.
 - Docs site: Zensical 0.1.1 → 0.1.8 (zensical-ui 0.0.42 → 0.0.47), with
   Python-Markdown 3.11.3 → 3.11.5 and pymdown-extensions 13.0 → 14.0.1.
 - `make publish-snapshot` and `make publish-maven-central` read the Central
