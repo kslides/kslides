@@ -6,7 +6,7 @@ structured, category-grouped log.
 
 ---
 
-## 1.6.0 — Unreleased
+## 1.6.0 — 2026-12-27
 
 kslides' behavior is unchanged, so upgrading is a version bump, as long as
 your project is on Kotlin 2.4 or newer. That requirement is new, and it is why

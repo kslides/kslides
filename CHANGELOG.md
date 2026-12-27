@@ -9,7 +9,7 @@ Entries for releases prior to 1.0.0 are reconstructed from the git history.
 
 ## [Unreleased]
 
-## [1.6.0] — Unreleased
+## [1.6.0] — 2026-12-27
 
 kslides' behavior is unchanged and there are no API changes. It is a minor
 release rather than a patch because the published modules move to Kotlin
@@ -97,13 +97,19 @@ a `make release` that checks a release before it publishes anything.
   the fat JAR, whose merged contents no longer name most of the packages in it.
 - Gradle wrapper 9.9.1 → 9.9.4, Dokka 2.3.0 → 2.3.1, Detekt 2.0.0-alpha.6 →
   2.0.0-alpha.8, and the `com.pambrose.kotlinter` / `com.pambrose.testing`
-  convention plugins 1.1.9 → 1.1.10. Kotest 6.2.6 → 6.3.0 and Logback 1.6.6 →
+  convention plugins 1.1.9 → 1.2.0, which moves linting to ktlint 2.0. Its
+  `semicolon` rule is off for the example deck's `Slides.kt`, whose slides show
+  parts of that file by line number. Kotest 6.2.6 → 6.3.0 and Logback 1.6.6 →
   1.6.10, used only by the tests and the example app.
 - Kotlin 2.5 checks more of the standard library for discarded return values
   (the build runs `-Xreturn-value-checker=check` on production code), and
   flagged the follow-along server ignoring the `Result` of closing a superseded
   presenter's connection. That close is best-effort by design, so the result is
   now discarded explicitly with `val _ =`, keeping the compile warning-free.
+- `make site` no longer deletes the committed example slides under
+  `docs/kroki`, `docs/letsPlot` and `docs/playground`. Its `clean-site` step
+  removed them, though the docs site isn't built from them, and nothing in
+  `make site` put them back.
 - Docs site: Zensical 0.1.1 → 0.1.8 (zensical-ui 0.0.42 → 0.0.47), with
   Python-Markdown 3.11.3 → 3.11.5 and pymdown-extensions 13.0 → 14.0.1.
 - `make publish-snapshot` and `make publish-maven-central` read the Central
