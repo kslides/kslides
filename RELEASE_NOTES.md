@@ -65,10 +65,12 @@ so bookmarks keep working.
 ### Under the hood
 
 Releases now go through `make release`, which first runs `make release-check`:
-it refuses to publish unless the checkout is a clean, CI-green `master`, the
+it refuses to publish unless the checkout is a clean, CI-green `develop`, the
 changelogs and every versioned snippet agree on the new version, and nothing is
 on Maven Central yet. It then lists the commits since the last release for you
-to confirm, and only then does it test, build, ask, publish, and tag. The
+to confirm, and only then does it test, build, ask, publish, and tag. Pull
+requests now go to `develop`, while `master` holds the last release, and the
+docs site is published from it. The
 Maven Central credentials come from the macOS keychain instead of
 `~/.gradle/gradle.properties`, a new `make docker-scan` lists the known CVEs in
 the example app's dependencies, and the build is on Gradle 9.9.4 and the docs

@@ -1,15 +1,21 @@
 name: Documentation
+
+# The live site describes the last release, so it deploys from master alone: when make release fast-forwards master to a
+# release, or when a hotfix/ branch's docs fix merges (Branches in CLAUDE.md). A push to develop builds the site without
+# deploying it, so a broken build shows there, where make release-check requires it to have passed, rather than after a
+# release is published.
 on:
   push:
-    branches:
-      - master
-  # Manual redeploy; the github-pages environment still limits deploys to master.
+    branches: [develop, master]
+  # Manual redeploy, run on master; on any other branch it only builds.
   workflow_dispatch:
 permissions: {}
 
-# Allow one Pages deployment at a time; queue rather than cancel an in-progress one.
+# Allow one Pages deployment at a time; queue rather than cancel an in-progress one. The group is per branch, since a
+# queue holds one waiting run and a newer one replaces it: in a shared group, a push to develop could drop a waiting
+# master deployment.
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -31,7 +37,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      # Saves the cache on develop and master only; ci.yml says why.
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/master' }}
       - name: Generate Dokka HTML
         working-directory: ${{ github.workspace }}
         run: ./gradlew :dokkaGenerate --no-daemon
@@ -55,12 +64,14 @@ jobs:
       - name: Copy llms.txt into the published site
         working-directory: ${{ github.workspace }}
         run: cp llms.txt website/kslides/site/llms.txt
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+      - if: github.ref == 'refs/heads/master'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: website/kslides/site
 
   deploy:
     name: Deploy to GitHub Pages
+    if: github.ref == 'refs/heads/master'
     needs: build
     runs-on: ubuntu-latest
     permissions:

@@ -53,4 +53,9 @@ tasks.test {
             root.dir("kslides-letsplot/src/test/kotlin/website"),
         ).withPropertyName("agentSkillSources")
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    // BranchWorkflowTest checks the branch model's rules, which these files hold.
+    inputs
+        .files(root.dir(".github"), root.file("Makefile"))
+        .withPropertyName("branchWorkflowSources")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
