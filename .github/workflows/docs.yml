@@ -3,7 +3,8 @@ name: Documentation
 # The live site describes the last release, so it deploys from master alone: when make release fast-forwards master to a
 # release, or when a hotfix/ branch's docs fix merges (Branches in CLAUDE.md). A push to develop builds the site without
 # deploying it, so a broken build shows there, where make release-check requires it to have passed, rather than after a
-# release is published.
+# release is published. A patch release is the exception: its version bump merges into master before the patch is
+# published, so the site names it a little early (Hotfixes in CLAUDE.md).
 on:
   push:
     branches: [develop, master]

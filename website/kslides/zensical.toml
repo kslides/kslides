@@ -39,6 +39,7 @@ Copyright &copy; 2026 Paul Ambrose
 
 repo_url = "https://github.com/kslides/kslides"
 repo_name = "kslides/kslides"
+# Pull requests go to develop. overrides/main.html points the view-source button, which follows this, at master.
 edit_uri = "edit/develop/website/kslides/docs/"
 
 # Zensical supports both implicit navigation and explicitly defined navigation.

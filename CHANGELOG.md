@@ -25,6 +25,18 @@ Entries for releases prior to 1.0.0 are reconstructed from the git history.
 - A pull request retargeted to another branch is built again, against its new
   base, and one into `develop` can't turn the Base Branch check green for the
   same commit's pull request into `master`.
+- `make release` compares a release with the patch before it even when that patch
+  was just merged back from `master`, prints the `gh release create` command
+  before its last step rather than after, so a failure there doesn't lose it,
+  and prints the command that checks the docs deploy it set off.
+- The `[Unreleased]` link below compares with `develop`, where unreleased work
+  is, and `make release-check` expects it to.
+- The Base Branch check accepts the branch GitHub's Revert button makes to undo a
+  hotfix.
+- The weekly cleanup of old workflow runs keeps `master`'s newest ones apart from
+  the rest, so the README's badges keep a status between releases.
+- The docs site's view-source button opens the text its page was built from, on
+  `master`, rather than `develop`'s.
 - A new `ReleaseTargetsTest` runs the release targets in a throwaway repository.
 
 ## [1.6.0] — 2026-12-27
@@ -99,7 +111,7 @@ a `make release` that checks a release before it publishes anything.
   release. `master` moves only when `make release` fast-forwards it to a
   release, or when a `hotfix/` branch's pull request merges; a new Base Branch
   check fails any other pull request into it. The docs site deploys from
-  `master` alone, so it describes a version once that version is published.
+  `master` alone, so a release from `develop` shows there once it is published.
   CI runs on both branches, and Dependabot's version updates target `develop`.
 - `make release` cuts a release in one command: it runs `make release-check`,
   then lists the commits since the previous release and the build files they
@@ -1487,7 +1499,7 @@ chart-embedding integration, and the test/CI story
   filesystem and Ktor-server output modes, and configurable
   per-slide / per-presentation overrides.
 
-[Unreleased]: https://github.com/kslides/kslides/compare/1.6.0...HEAD
+[Unreleased]: https://github.com/kslides/kslides/compare/1.6.0...develop
 [1.6.0]: https://github.com/kslides/kslides/releases/tag/1.6.0
 [1.5.2]: https://github.com/kslides/kslides/releases/tag/1.5.2
 [1.5.1]: https://github.com/kslides/kslides/releases/tag/1.5.1

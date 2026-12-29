@@ -5,6 +5,16 @@
 -#}
 {% extends "base.html" %}
 
+{#-
+  A page's edit button goes to develop, where pull requests go (edit_uri in
+  zensical.toml), and the theme derives its view-source button from that. The
+  site deploys from master, though, so the source of the page being read is
+  master's.
+-#}
+{% block content %}
+  {{ super() | replace("/raw/develop/website/", "/raw/master/website/") | safe }}
+{% endblock %}
+
 {% block scripts %}
   {{ super() }}
   <!-- Context7 chat widget: floating AI assistant for the kslides docs -->
