@@ -6,8 +6,9 @@ name: Base Branch
 # master as a new pull request's base, so this fails a pull request into master unless its branch is a hotfix/ one, and
 # master's branch protection requires it. Retarget one with `gh pr edit <number> --base develop`. It runs for pull
 # requests into develop too, where it passes, so a retargeted pull request's edited event replaces the failed run with a
-# passing one. The branch names come from the event, so they are read from the environment, never expanded into the
-# script.
+# passing one. GitHub keeps the latest result for a commit, whichever pull request it came from, so one into develop
+# fails while the same commit is in an open one into master that this check fails, rather than turn that one green. The
+# branch names come from the event, so they are read from the environment, never expanded into the script.
 on:
   pull_request:
     branches: [develop, master]
@@ -24,19 +25,37 @@ jobs:
     name: Base branch
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      pull-requests: read # list the open pull requests into master
 
     steps:
       - name: Require a hotfix branch for a pull request into master
         env:
           BASE_REF: ${{ github.base_ref }}
           HEAD_REF: ${{ github.head_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "$BASE_REF" != master ]; then
-            echo "This pull request goes to $BASE_REF"
-          elif [ "${HEAD_REF#hotfix/}" != "$HEAD_REF" ]; then
+          if [ "$BASE_REF" = master ]; then
+            if [ "${HEAD_REF#hotfix/}" = "$HEAD_REF" ]; then
+              echo "::error::Pull requests go to develop; master moves only with a release, or a hotfix/ branch." \
+                "Retarget this one with: gh pr edit $PR_NUMBER --base develop"
+              exit 1
+            fi
             echo "A hotfix branch may go to master"
-          else
-            echo "::error::Pull requests go to develop; master moves only with a release, or a hotfix/ branch." \
-              "Retarget this one with: gh pr edit <number> --base develop"
+            exit 0
+          fi
+
+          # This pull request is left out, since the list can still have it just after it is retargeted.
+          open=$(gh api --paginate "repos/$GH_REPO/pulls?state=open&base=master&per_page=100" \
+            --jq '.[] | "\(.head.sha) \(.head.ref) \(.number)"')
+          blocked=$(echo "$open" | awk -v sha="$HEAD_SHA" -v self="$PR_NUMBER" \
+            '$1 == sha && $2 !~ /^hotfix\// && $3 != self { print $3; exit }')
+          if [ -n "$blocked" ]; then
+            echo "::error::Pull request #$blocked takes this commit into master, and passing here would pass it there" \
+              "too. Close #$blocked, then re-run this check."
             exit 1
           fi
+          echo "This pull request goes to $BASE_REF"

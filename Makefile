@@ -2,7 +2,7 @@
         fatjar uber dist docker-scan deps process-resources versions versions-all dev-server kroki-start kroki-stop \
         pdf clean-pdf kdocs zizmor check-site upgrade-site clean-site site \
         publish-local publish-local-snapshot publish-snapshot publish-maven-central upgrade-wrapper \
-        release release-check release-tag release-promote _confirm-release _review-release-changes \
+        release release-check release-tag release-promote _confirm-release _review-release-changes _tag-release \
         _check-gpg-env _check-maven-central-env _require-kroki _require-version _require-gradle-version
 
 VERSION := $(shell sed -n 's/^version=\(.*\)/\1/p' gradle.properties)
@@ -198,8 +198,10 @@ publish-maven-central: _require-version _check-gpg-env _check-maven-central-env 
 # version catalog's kslides entry, README's "`kslides` X.Y.Z is published", llms.txt's "(latest: X.Y.Z)", or CLAUDE.md's
 # current version, tag, and GitHub release. Historical mentions, such as "added in 1.3.0", don't match. And every CI
 # check passing isn't enough, since with [skip ci] or a disabled workflow a lone third-party check can be the whole
-# list: each RELEASE_REQUIRED_JOBS job must also have run for HEAD and passed. A network check that gets no clear
-# answer fails.
+# list: each RELEASE_REQUIRED_JOBS job must also have run for HEAD and passed. The Base branch check doesn't count: it
+# judges a pull request's base, not the commit, and one opened from develop into master by mistake fails it on
+# develop's own commit, even once closed. A network check that gets no clear answer fails. origin is asked for
+# VERSION's tag alone, since fetching every tag fails if any local one differs from origin's.
 release-check: _require-version _check-gpg-env _check-maven-central-env  ## Fail unless this checkout is fit to publish VERSION
 	@case "$(VERSION)" in *SNAPSHOT*|*-rc*|*-beta*|*-alpha*) \
 		echo "ERROR: $(VERSION) is a pre-release; make release publishes final versions" >&2; exit 1;; esac
@@ -232,12 +234,18 @@ release-check: _require-version _check-gpg-env _check-maven-central-env  ## Fail
 	[ -z "$$stale" ] || { printf 'ERROR: still at the previous version, %s (the Releasing section of CLAUDE.md):\n%s\n' "$$prev" "$$stale" >&2; exit 1; }
 	@tagged=$$(git rev-parse -q --verify "refs/tags/$(VERSION)^{commit}"); \
 	[ -z "$$tagged" ] || [ "$$tagged" = "$$(git rev-parse HEAD)" ] \
-		|| { echo "ERROR: tag $(VERSION) points at another commit" >&2; exit 1; }
+		|| { echo "ERROR: tag $(VERSION) is on another commit here. If $(VERSION) was published, finish its release (the" \
+			"Releasing section of CLAUDE.md); if it never was, delete the tag: git tag -d $(VERSION)" >&2; exit 1; }
+	@tagged=$$(git ls-remote origin "refs/tags/$(VERSION)" "refs/tags/$(VERSION)^{}") \
+		|| { echo "ERROR: could not read origin's tags" >&2; exit 1; }; \
+	tagged=$$(echo "$$tagged" | tail -n 1 | cut -f 1); \
+	[ -z "$$tagged" ] || [ "$$tagged" = "$$(git rev-parse HEAD)" ] \
+		|| { echo "ERROR: origin already has tag $(VERSION), on another commit; did someone create its GitHub release early?" >&2; exit 1; }
 	@runs=$$(gh api "repos/{owner}/{repo}/commits/$$(git rev-parse HEAD)/check-runs" --paginate \
 		--jq '.check_runs[] | "\(.status) \(.conclusion) \(.name)"') \
 		|| { echo "ERROR: could not read HEAD's CI checks from GitHub; is gh logged in?" >&2; exit 1; }; \
 	[ -n "$$runs" ] || { echo "ERROR: no CI checks have run for HEAD" >&2; exit 1; }; \
-	failed=$$(echo "$$runs" | grep -Ev '^completed (success|skipped|neutral) ' | sed 's/^/  /'); \
+	failed=$$(echo "$$runs" | grep -Ev '^completed (success|skipped|neutral) |^[a-z_]+ [a-z_]+ Base branch$$' | sed 's/^/  /'); \
 	[ -z "$$failed" ] || { printf 'ERROR: CI has not passed for HEAD:\n%s\n' "$$failed" >&2; exit 1; }
 	@wfruns=$$(gh api "repos/{owner}/{repo}/actions/runs?head_sha=$$(git rev-parse HEAD)&per_page=100" \
 		--jq '.workflow_runs[] | "\(.id) \(.path | sub(".*/"; ""))"') \
@@ -262,6 +270,8 @@ release-check: _require-version _check-gpg-env _check-maven-central-env  ## Fail
 	done
 	@echo "Ready to release $(VERSION) from $$(git rev-parse --short HEAD)"
 
+# Asks before publishing, then tests again that RELEASED_BRANCH can fast-forward to HEAD, or already holds it: a hotfix
+# can merge while the tests and the build run, and nothing after this can be taken back.
 _confirm-release:
 	@echo "About to publish $(VERSION). A Maven Central release can't be removed."
 	@label="  Maven Central:"; for a in $(MAVEN_ARTIFACTS); do \
@@ -270,6 +280,11 @@ _confirm-release:
 	@echo "  Git tag:       $(VERSION), on $$(git rev-parse --short HEAD), pushed to origin"
 	@echo "  $(RELEASED_BRANCH):        moved to the release if it isn't there yet, which deploys the docs site"
 	@printf 'Continue? [y/N] ' && read ans && [ "$$ans" = "y" ] || { echo "Nothing published."; exit 1; }
+	@git fetch -q origin $(RELEASED_BRANCH) \
+		|| { echo "ERROR: could not fetch $(RELEASED_BRANCH) from origin. Nothing published." >&2; exit 1; }
+	@git merge-base --is-ancestor origin/$(RELEASED_BRANCH) HEAD || git merge-base --is-ancestor HEAD origin/$(RELEASED_BRANCH) \
+		|| { echo "ERROR: a commit reached origin/$(RELEASED_BRANCH) since release-check, so it can't fast-forward to the" \
+			"release; merge it into $(RELEASE_BRANCH) first (the Hotfixes section of CLAUDE.md). Nothing published." >&2; exit 1; }
 
 # The files that run on every Gradle call, an IDE's Gradle sync included, before any task does
 BUILD_LOGIC_PATHS := buildSrc gradle gradlew gradlew.bat '*.gradle.kts' gradle.properties Makefile
@@ -277,13 +292,20 @@ BUILD_LOGIC_PATHS := buildSrc gradle gradlew gradlew.bat '*.gradle.kts' gradle.p
 # Every Gradle run executes the checkout's build scripts, and make tests its test code as well, and the publish step hands
 # that code the signing key and the Maven Central token. A change merged with a stolen write token would run here, so
 # before any Gradle run this lists the commits since the previous release and the build-logic files they changed, and
-# asks to go on. The keychain entries ask before every read, and nothing reads them between release-check and the
-# publish step, so a keychain dialog in that stretch is not this release's: deny it.
+# asks to go on. A merge commit can hold code that neither of its branches has, such as in a conflict's resolution, so
+# merges are listed too, with the files each one changed itself (git's --remerge-diff). The keychain entries ask before
+# every read, and nothing reads them between release-check and the publish step, so a keychain dialog in that stretch is
+# not this release's: deny it.
 _review-release-changes:
 	@prev=$$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null) \
 		|| { echo "ERROR: no earlier release tag to compare HEAD with" >&2; exit 1; }; \
 	echo "Commits since $$prev, whose code the tests, the build, and the publish step run:"; \
-	git --no-pager log --no-merges --format='  %h %as %s' "$$prev..HEAD"; \
+	git --no-pager log --format='  %h %as %s' "$$prev..HEAD"; \
+	merges=$$(git log --merges --remerge-diff --stat=120 --format='  %h %s' "$$prev..HEAD") \
+		|| { echo "ERROR: could not list what the merges since $$prev changed" >&2; exit 1; }; \
+	if [ -n "$$merges" ]; then \
+		echo "The merges among them, each with the files it changed itself, such as to resolve a conflict:"; echo "$$merges"; \
+	fi; \
 	changed=$$(git diff --stat=120 "$$prev..HEAD" -- $(BUILD_LOGIC_PATHS)); \
 	if [ -n "$$changed" ]; then \
 		echo "Build logic changed since $$prev (it runs on every Gradle call):"; echo "$$changed" | sed 's/^/  /'; \
@@ -296,23 +318,24 @@ _review-release-changes:
 
 # Each step runs only if the one before it passed, so nothing is published until the checkout passes release-check, you
 # confirm the commits since the previous release, and the test suite and the release build (lint and Detekt included)
-# pass. It then publishes to Maven Central and pushes the release tag, which the GitHub release attaches to; the GitHub
-# release is printed as the next step. master moves last, since its push deploys the docs site, which tells readers to
-# install VERSION. After a partial release, finish with the remaining targets, release-promote last: release-check
-# refuses a version already on Maven Central.
+# pass. It then tags the commit in this checkout, publishes it to Maven Central, and pushes the tag, which the GitHub
+# release attaches to; the GitHub release is printed as the next step. master moves last, since its push deploys the
+# docs site, which tells readers to install VERSION. After a partial release, finish with the remaining targets,
+# release-promote last: release-check refuses a version already on Maven Central.
 release:  ## Gate, test, build, publish VERSION to Maven Central (asks first), tag it, then move master to it
 	$(MAKE) release-check
 	@$(MAKE) --no-print-directory _review-release-changes
 	$(MAKE) tests
 	$(MAKE) build
 	@$(MAKE) --no-print-directory _confirm-release
+	@$(MAKE) --no-print-directory _tag-release
 	$(MAKE) publish-maven-central
 	$(MAKE) release-tag
 	$(MAKE) release-promote
 	@prev=$$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null); \
 	echo; \
 	echo "Published $(VERSION) to Maven Central, where it can take up to 30 minutes to appear, and pushed tag $(VERSION)."; \
-	echo "$(RELEASED_BRANCH) is the release."; \
+	echo "$(RELEASED_BRANCH) has the release."; \
 	echo "Next: create the GitHub release (tag $(VERSION), title v$(VERSION)) with a summary that ends with"; \
 	echo "  **Full Changelog**: $(REPO_URL)/compare/$$prev...$(VERSION)"; \
 	echo "  gh release create $(VERSION) --verify-tag --title v$(VERSION) --notes-file <notes>"; \
@@ -320,34 +343,53 @@ release:  ## Gate, test, build, publish VERSION to Maven Central (asks first), t
 		echo "Then merge $(RELEASED_BRANCH) into develop, through a branch of develop (the Hotfixes section of CLAUDE.md)."; \
 	fi
 
-# Tags HEAD as VERSION, as the earlier releases' lightweight tags are, and pushes the tag. make release runs it once
-# Maven Central has the release; the GitHub release then attaches to it. A tag already on HEAD, from a release that
-# stopped partway, is pushed again; one on another commit fails, as release-check does.
-release-tag: _require-version  ## Tag HEAD as VERSION and push the tag (make release runs it after publishing)
+# Tags HEAD as VERSION, in this checkout only, just before make release publishes it. The publish step can fail after the
+# upload, when Maven Central still publishes the version, and by the time the release is finished HEAD may have moved, so
+# the tag is what records the published commit. It is lightweight, as the earlier releases' tags are. One already on
+# HEAD, from a release that stopped partway, is kept.
+_tag-release: _require-version
 	@tagged=$$(git rev-parse -q --verify "refs/tags/$(VERSION)^{commit}"); \
 	if [ -z "$$tagged" ]; then \
-		git tag "$(VERSION)" || exit 1; \
+		git tag "$(VERSION)"; \
 	elif [ "$$tagged" != "$$(git rev-parse HEAD)" ]; then \
-		echo "ERROR: tag $(VERSION) points at another commit" >&2; exit 1; \
+		echo "ERROR: tag $(VERSION) is on another commit. Nothing published." >&2; exit 1; \
+	fi
+
+# Pushes the tag make release put on the commit it published. It never adds one, since HEAD may have moved since then.
+release-tag: _require-version  ## Push VERSION's tag (make release adds it before publishing, and runs this after)
+	@tagged=$$(git rev-parse -q --verify "refs/tags/$(VERSION)^{commit}"); \
+	if [ -z "$$tagged" ]; then \
+		echo "ERROR: there is no tag $(VERSION) here. make release adds it just before publishing; if you published some" \
+			"other way, tag the commit you published: git tag $(VERSION) <commit>" >&2; exit 1; \
+	elif [ "$$tagged" != "$$(git rev-parse HEAD)" ]; then \
+		echo "ERROR: HEAD isn't the commit tagged $(VERSION); check that one out: git switch --detach $(VERSION)" >&2; exit 1; \
 	fi; \
 	git push --quiet origin "refs/tags/$(VERSION)" \
-		&& echo "Tagged $$(git rev-parse --short HEAD) as $(VERSION) and pushed the tag"
+		&& echo "Pushed tag $(VERSION), on $$(git rev-parse --short HEAD)"
 
 # Fast-forwards RELEASED_BRANCH to HEAD, and so deploys the docs site. The push is never forced, so it fails rather than
 # drop a commit the release lacks. Run by hand, to finish a release that stopped partway, it also fails unless HEAD is on
-# RELEASE_BRANCH and carries VERSION's tag, which release-tag adds only once VERSION is published, so it can't move
-# RELEASED_BRANCH to work merged since the release. A hotfix is released from RELEASED_BRANCH, so it has nothing to push.
+# RELEASE_BRANCH and carries the tag VERSION has on origin, where release-tag puts it once VERSION is published, so it
+# can't move RELEASED_BRANCH to work merged since the release. It has nothing to push when RELEASED_BRANCH already holds
+# HEAD: a hotfix is released from there, and another may have merged since.
 release-promote: _require-version  ## Fast-forward master to the release (make release runs it last)
-	@git fetch -q --tags origin $(sort $(RELEASE_BRANCH) $(RELEASED_BRANCH)) \
-		&& git merge-base --is-ancestor HEAD origin/$(RELEASE_BRANCH) \
-		|| { echo "ERROR: HEAD is not on origin/$(RELEASE_BRANCH), which this release is cut from" >&2; exit 1; }
+	@git fetch -q origin $(sort $(RELEASE_BRANCH) $(RELEASED_BRANCH)) \
+		|| { echo "ERROR: could not fetch from origin" >&2; exit 1; }
+	@git fetch -q origin "refs/tags/$(VERSION):refs/tags/$(VERSION)" \
+		|| { echo "ERROR: origin has no tag $(VERSION), or has it on another commit than here. make release-tag pushes it," \
+			"once $(VERSION) is published" >&2; exit 1; }
 	@[ "$$(git rev-parse -q --verify "refs/tags/$(VERSION)^{commit}")" = "$$(git rev-parse HEAD)" ] \
-		|| { echo "ERROR: HEAD isn't tagged $(VERSION), so it isn't the published release; check that commit out" >&2; exit 1; }
-	@if [ "$$(git rev-parse origin/$(RELEASED_BRANCH))" = "$$(git rev-parse HEAD)" ]; then \
-		echo "$(RELEASED_BRANCH) is already at $$(git rev-parse --short HEAD), the $(VERSION) release"; \
-	else \
+		|| { echo "ERROR: HEAD isn't the commit tagged $(VERSION); check that one out: git switch --detach $(VERSION)" >&2; exit 1; }
+	@if git merge-base --is-ancestor HEAD origin/$(RELEASED_BRANCH); then \
+		echo "$(RELEASED_BRANCH) already has $$(git rev-parse --short HEAD), the $(VERSION) release"; \
+	elif ! git merge-base --is-ancestor HEAD origin/$(RELEASE_BRANCH); then \
+		echo "ERROR: HEAD is not on origin/$(RELEASE_BRANCH), which this release is cut from" >&2; exit 1; \
+	elif git merge-base --is-ancestor origin/$(RELEASED_BRANCH) HEAD; then \
 		git push --quiet origin "HEAD:refs/heads/$(RELEASED_BRANCH)" \
 			&& echo "Fast-forwarded $(RELEASED_BRANCH) to $$(git rev-parse --short HEAD), the $(VERSION) release"; \
+	else \
+		echo "ERROR: origin/$(RELEASED_BRANCH) got a commit the release lacks, so it can't fast-forward; merge the release" \
+			"into it (the end of the Hotfixes section of CLAUDE.md)" >&2; exit 1; \
 	fi
 
 # Gradle's documented upgrade procedure: the first run rewrites

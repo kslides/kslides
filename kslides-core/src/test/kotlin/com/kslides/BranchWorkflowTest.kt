@@ -2,6 +2,7 @@ package com.kslides
 
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.StringSpec
+import io.kotest.engine.spec.tempdir
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldContainInOrder
@@ -55,18 +56,31 @@ class BranchWorkflowTest : StringSpec() {
       .takeWhile { it.startsWith("\t") }
       .map { it.trim() }
 
+  // Whether the check passes pull request 7, whose commit is abc123. openIntoMaster is what its query prints for the
+  // open pull requests into master: each one's commit, branch, and number. gh is a stub, so nothing reaches GitHub.
   private fun passesBaseBranch(
     script: String,
     base: String,
     head: String,
+    openIntoMaster: String = "",
   ): Boolean {
+    val bin = tempdir()
+    File(bin, "gh").run {
+      writeText("#!/bin/sh\nprintf '%s\\n' \"\$OPEN_INTO_MASTER\"\n")
+      setExecutable(true) shouldBe true
+    }
     val process =
       ProcessBuilder("bash", "-e", "-c", script)
         .redirectErrorStream(true)
         .redirectOutput(ProcessBuilder.Redirect.DISCARD)
         .apply {
+          environment()["PATH"] = "$bin${File.pathSeparator}${System.getenv("PATH")}"
           environment()["BASE_REF"] = base
           environment()["HEAD_REF"] = head
+          environment()["HEAD_SHA"] = "abc123"
+          environment()["PR_NUMBER"] = "7"
+          environment()["GH_REPO"] = "kslides/kslides"
+          environment()["OPEN_INTO_MASTER"] = openIntoMaster
         }.start()
     process.waitFor(SCRIPT_TIMEOUT_SECS, TimeUnit.SECONDS) shouldBe true
     return process.exitValue() == 0
@@ -158,6 +172,42 @@ class BranchWorkflowTest : StringSpec() {
       ).forEach { (base, head, passes) ->
         withClue("a pull request from $head into $base") {
           passesBaseBranch(script, base, head) shouldBe passes
+        }
+      }
+    }
+
+    // GitHub keeps a check's latest result for a commit, whichever pull request it ran for. So a pull request into
+    // develop can't pass while the same commit is in one into master that the check fails, or it would turn that one
+    // green too. The one being checked can still be listed, just after it is retargeted.
+    "the Base Branch check should not pass a commit that is also in a pull request into master" {
+      val script =
+        File(workflowDir, "base-branch.yml").readText().substringAfter("        run: |\n").trimIndent()
+
+      // Each case is the open pull requests into master, and whether the check passes the one into develop.
+      listOf(
+        "" to true,
+        "abc123 add-a-slide-type 6" to false,
+        "def456 fix-a-typo 5\nabc123 add-a-slide-type 6" to false,
+        "def456 fix-a-typo 5" to true,
+        "abc123 hotfix/broken-export 6" to true,
+        "abc123 add-a-slide-type 7" to true,
+      ).forEach { (openIntoMaster, passes) ->
+        withClue("open pull requests into master: $openIntoMaster") {
+          passesBaseBranch(script, DEVELOP, "add-a-slide-type", openIntoMaster) shouldBe passes
+        }
+      }
+    }
+
+    // A pull request's results come from its merge with its base, and a new base sends only an edited event, which
+    // pull_request leaves out unless types names it. Editing a merged pull request runs on the branch it merged into, so
+    // a group without the event's name would let that run cancel the branch's own.
+    "a pull request should be built again when its base changes" {
+      listOf("ci.yml", "dokka.yml").forEach { name ->
+        val workflow = File(workflowDir, name).readText()
+        withClue(name) {
+          workflow.substringAfter("\n  pull_request:\n").substringBefore("\npermissions:") shouldContain
+            "    types: [opened, reopened, synchronize, edited]\n"
+          workflow.lines().first { it.startsWith("  group: ") } shouldContain "\${{ github.event_name }}"
         }
       }
     }
