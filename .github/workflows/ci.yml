@@ -3,12 +3,18 @@ name: CI
 on:
   push:
     branches: [develop, master]
+  # A pull request is built merged with its base, so a new base needs a new run, or one retargeted from master to develop
+  # would keep its results from the last release. edited is the event a new base sends; it isn't among the default types,
+  # and a new title or description sends it too.
   pull_request:
+    types: [opened, reopened, synchronize, edited]
 
 permissions: {}
 
+# The event is part of the group since github.ref is the base branch for a merged pull request, so editing one would
+# otherwise cancel that branch's own run.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

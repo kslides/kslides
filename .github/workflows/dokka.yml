@@ -3,12 +3,14 @@ name: Dokka
 on:
   push:
     branches: [develop, master]
+  # edited reruns it when the base changes; ci.yml says why, and why the group names the event.
   pull_request:
+    types: [opened, reopened, synchronize, edited]
 
 permissions: {}
 
 concurrency:
-  group: dokka-${{ github.workflow }}-${{ github.ref }}
+  group: dokka-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

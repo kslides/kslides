@@ -9,6 +9,24 @@ Entries for releases prior to 1.0.0 are reconstructed from the git history.
 
 ## [Unreleased]
 
+### Build / tooling
+
+- `make release` tags the commit before it publishes, and `make release-tag`
+  only pushes that tag, so finishing a release that stopped partway can't tag
+  work merged since, nor move `master` and the docs site to it.
+- `make release` lists merge commits among the commits to confirm, with the
+  files each merge changed itself, and checks again just before publishing that
+  `master` can fast-forward to the release.
+- `make release-check` fails when GitHub already has the version's tag on
+  another commit, and no longer counts a Base Branch failure, which a mistaken
+  pull request from `develop` into `master` leaves on `develop`'s own commit.
+- `make release-promote` no longer fails over an unrelated local tag that
+  differs from GitHub's, or when `master` already holds the release.
+- A pull request retargeted to another branch is built again, against its new
+  base, and one into `develop` can't turn the Base Branch check green for the
+  same commit's pull request into `master`.
+- A new `ReleaseTargetsTest` runs the release targets in a throwaway repository.
+
 ## [1.6.0] — 2026-12-27
 
 kslides' behavior is unchanged and there are no API changes. It is a minor
