@@ -5,7 +5,9 @@ import io.kotest.core.spec.style.StringSpec
 import io.kotest.engine.spec.tempdir
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldContainInOrder
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -31,18 +33,18 @@ class BranchWorkflowTest : StringSpec() {
       .sorted()
       .toList()
 
-  // Each push and pull_request trigger in a workflow's on: block, with the branches it names (empty when none).
+  // Each push and pull_request trigger in a workflow's on: block, with the branches it names (empty when none). Only
+  // `branches: [a, b]` is read; a filter written another way comes back as its own line, which no test takes for a branch.
   private fun triggers(workflow: List<String>): Map<String, Set<String>> {
     val triggers = mutableMapOf<String, Set<String>>()
     var event = ""
-    workflow.dropWhile { it != "on:" }.drop(1).takeWhile { it.startsWith(" ") }.forEach { line ->
+    workflow.dropWhile { it != "on:" }.drop(1).takeWhile { it.isBlank() || it.startsWith(" ") }.forEach { line ->
       EVENT.matchEntire(line)?.let { match ->
         event = match.groupValues[1]
-        if (event in BRANCH_EVENTS) triggers[event] = emptySet()
+        if (event in BRANCH_EVENTS) triggers[event] = if (match.groupValues[2].isBlank()) emptySet() else setOf(line)
       }
-      BRANCHES.matchEntire(line)?.let { match ->
-        val branches = match.groupValues[1].split(", ").toSet()
-        if (event in BRANCH_EVENTS) triggers[event] = branches
+      if (event in BRANCH_EVENTS && BRANCH_FILTER.containsMatchIn(line)) {
+        triggers[event] = BRANCHES.matchEntire(line)?.run { groupValues[1].split(", ").toSet() } ?: setOf(line)
       }
     }
     return triggers
@@ -56,35 +58,58 @@ class BranchWorkflowTest : StringSpec() {
       .takeWhile { it.startsWith("\t") }
       .map { it.trim() }
 
-  // Whether the check passes pull request 7, whose commit is abc123. openIntoMaster is what its query prints for the
-  // open pull requests into master: each one's commit, branch, and number. gh is a stub, so nothing reaches GitHub.
-  private fun passesBaseBranch(
+  // The script of a workflow's one run: step.
+  private fun script(workflow: String): String {
+    val text = File(workflowDir, workflow).readText()
+    return text.substringAfter("        run: |\n").trimIndent()
+  }
+
+  // Runs a step's script in a directory of its own, as the workflow runs it, and returns whether it passed. Each stub is
+  // a command that stands in for the real one, and its shell script, so nothing reaches GitHub.
+  private fun passes(
     script: String,
-    base: String,
-    head: String,
-    openIntoMaster: String = "",
+    environment: Map<String, String>,
+    stubs: Map<String, String>,
   ): Boolean {
-    val bin = tempdir()
-    File(bin, "gh").run {
-      writeText("#!/bin/sh\nprintf '%s\\n' \"\$OPEN_INTO_MASTER\"\n")
-      setExecutable(true) shouldBe true
+    val dir = tempdir()
+    stubs.forEach { (command, body) ->
+      File(dir, command).run {
+        writeText("#!/bin/sh\n$body\n")
+        setExecutable(true) shouldBe true
+      }
     }
     val process =
       ProcessBuilder("bash", "-e", "-c", script)
+        .directory(dir)
         .redirectErrorStream(true)
         .redirectOutput(ProcessBuilder.Redirect.DISCARD)
         .apply {
-          environment()["PATH"] = "$bin${File.pathSeparator}${System.getenv("PATH")}"
-          environment()["BASE_REF"] = base
-          environment()["HEAD_REF"] = head
-          environment()["HEAD_SHA"] = "abc123"
-          environment()["PR_NUMBER"] = "7"
-          environment()["GH_REPO"] = "kslides/kslides"
-          environment()["OPEN_INTO_MASTER"] = openIntoMaster
+          environment()["PATH"] = "$dir${File.pathSeparator}${System.getenv("PATH")}"
+          environment() += environment
         }.start()
     process.waitFor(SCRIPT_TIMEOUT_SECS, TimeUnit.SECONDS) shouldBe true
     return process.exitValue() == 0
   }
+
+  // Whether the check passes pull request 7, whose commit is abc123. openIntoMaster is what its query prints for the
+  // open pull requests into master: each one's commit, branch, and number.
+  private fun passesBaseBranch(
+    base: String,
+    head: String,
+    openIntoMaster: String = "",
+  ): Boolean =
+    passes(
+      script("base-branch.yml"),
+      mapOf(
+        "BASE_REF" to base,
+        "HEAD_REF" to head,
+        "HEAD_SHA" to "abc123",
+        "PR_NUMBER" to "7",
+        "GH_REPO" to "kslides/kslides",
+        "OPEN_INTO_MASTER" to openIntoMaster,
+      ),
+      mapOf("gh" to "printf '%s\\n' \"\$OPEN_INTO_MASTER\""),
+    )
 
   init {
     // One that left out develop would never check what is merged, nor the commit release-check reads, and one that left
@@ -109,6 +134,22 @@ class BranchWorkflowTest : StringSpec() {
       triggers
         .filterNot { (_, event, on) -> on == BOTH || (event == "pull_request" && on.isEmpty()) }
         .shouldBeEmpty()
+    }
+
+    // A list the test can't read would otherwise look like no list, which is fine for a pull request.
+    "a trigger's branches should be reported when this test can't read them" {
+      fun branches(filter: String) = triggers("on:\n  pull_request:$filter\npermissions: {}".lines())["pull_request"]
+
+      branches("\n    branches: [develop, master]") shouldBe BOTH
+      branches("\n    types: [opened]") shouldBe emptySet()
+      listOf(
+        "\n    branches:\n      - master",
+        "\n    branches: [develop, master] # and why",
+        "\n    branches-ignore: [develop]",
+        " { branches: [master] }",
+      ).forEach { filter ->
+        withClue(filter) { (branches(filter).shouldNotBeNull() - BOTH).size shouldBe 1 }
+      }
     }
 
     // The live site describes the last release, so a push to develop builds it and only master deploys it. Each branch
@@ -150,13 +191,13 @@ class BranchWorkflowTest : StringSpec() {
     // GitHub offers master as a new pull request's base, so the Base Branch check, which master's branch protection
     // requires, fails one into master unless it comes from a hotfix/ branch. Its script runs here as the workflow runs
     // it, with the event's branch names in its environment. It runs for an edit too, so retargeting a pull request to
-    // develop replaces its failed run with a passing one.
+    // develop replaces its failed run with a passing one. GitHub's Revert button puts revert-<number>- before the name of
+    // the branch it reverts, and reverting a hotfix is one too.
     "the Base Branch check should let only a hotfix branch's pull request into master" {
       val workflow = File(workflowDir, "base-branch.yml").readText()
       workflow shouldContain "types: [opened, reopened, synchronize, edited]"
-      val script = workflow.substringAfter("        run: |\n").trimIndent()
       withClue("the branch names are read from the environment, never expanded into the script") {
-        script shouldNotContain "\${{"
+        script("base-branch.yml") shouldNotContain "\${{"
       }
 
       // Each case is a pull request's base, its branch, and whether the check passes it.
@@ -167,11 +208,15 @@ class BranchWorkflowTest : StringSpec() {
         Triple(MASTER, "add-a-slide-type", false),
         Triple(MASTER, DEVELOP, false),
         Triple(MASTER, "dependabot/gradle/develop/gradle-759f3897cc", false),
+        Triple(MASTER, "revert-12-hotfix/broken-export", true),
+        Triple(MASTER, "revert-13-revert-12-hotfix/broken-export", true),
+        Triple(MASTER, "revert-12-add-a-slide-type", false),
+        Triple(MASTER, "revert-hotfix/broken-export", false),
         Triple(MASTER, "hotfix", false),
         Triple(MASTER, "fix/hotfix/broken-export", false),
       ).forEach { (base, head, passes) ->
         withClue("a pull request from $head into $base") {
-          passesBaseBranch(script, base, head) shouldBe passes
+          passesBaseBranch(base, head) shouldBe passes
         }
       }
     }
@@ -180,9 +225,6 @@ class BranchWorkflowTest : StringSpec() {
     // develop can't pass while the same commit is in one into master that the check fails, or it would turn that one
     // green too. The one being checked can still be listed, just after it is retargeted.
     "the Base Branch check should not pass a commit that is also in a pull request into master" {
-      val script =
-        File(workflowDir, "base-branch.yml").readText().substringAfter("        run: |\n").trimIndent()
-
       // Each case is the open pull requests into master, and whether the check passes the one into develop.
       listOf(
         "" to true,
@@ -190,10 +232,11 @@ class BranchWorkflowTest : StringSpec() {
         "def456 fix-a-typo 5\nabc123 add-a-slide-type 6" to false,
         "def456 fix-a-typo 5" to true,
         "abc123 hotfix/broken-export 6" to true,
+        "abc123 revert-12-hotfix/broken-export 6" to true,
         "abc123 add-a-slide-type 7" to true,
       ).forEach { (openIntoMaster, passes) ->
         withClue("open pull requests into master: $openIntoMaster") {
-          passesBaseBranch(script, DEVELOP, "add-a-slide-type", openIntoMaster) shouldBe passes
+          passesBaseBranch(DEVELOP, "add-a-slide-type", openIntoMaster) shouldBe passes
         }
       }
     }
@@ -210,6 +253,45 @@ class BranchWorkflowTest : StringSpec() {
           workflow.lines().first { it.startsWith("  group: ") } shouldContain "\${{ github.event_name }}"
         }
       }
+    }
+
+    // The README's badges show master's latest run, and master gets one only at a release or a hotfix, while develop and
+    // pull requests get them all the time. So master's newest runs are kept apart from the rest. A fork's pull request can
+    // come from a branch named master too, and its runs don't count as master's.
+    "the cleanup should keep master's newest runs, however many are newer elsewhere" {
+      // Each run is its workflow, when it was created, its number, its branch, and its event, as the script's query
+      // prints them.
+      val runs =
+        listOf(
+          "1 2026-12-01T00:00:00Z 11 master push",
+          "1 2026-12-02T00:00:00Z 12 master push",
+          "1 2026-12-03T00:00:00Z 13 master push",
+          "1 2026-12-04T00:00:00Z 14 develop push",
+          "1 2026-12-05T00:00:00Z 15 add-a-slide-type pull_request",
+          "1 2026-12-06T00:00:00Z 16 master pull_request",
+          "1 2026-12-07T00:00:00Z 17 master pull_request",
+          "2 2026-12-01T00:00:00Z 21 master schedule",
+          "3 2027-01-05T00:00:00Z 31 develop push",
+          "3 2027-01-06T00:00:00Z 32 develop push",
+          "3 2027-01-07T00:00:00Z 33 develop push",
+        )
+      val deleted = File(tempdir(), "deleted")
+      passes(
+        script("cleanup.yml"),
+        mapOf(
+          "DAYS" to "30",
+          "KEEP" to "2",
+          "DRY_RUN" to "false",
+          "GITHUB_REPOSITORY" to "kslides/kslides",
+          "GITHUB_STEP_SUMMARY" to "/dev/null",
+          "RUNS" to runs.joinToString("\n") { it.replace(' ', '\t') },
+        ),
+        mapOf(
+          "date" to "echo 2027-01-01T00:00:00Z",
+          "gh" to "if [ \"\$2\" = -X ]; then echo \"\${4##*/}\" >> '$deleted'; else printf '%s\\n' \"\$RUNS\"; fi",
+        ),
+      ) shouldBe true
+      deleted.readLines() shouldContainExactlyInAnyOrder listOf("11", "14", "15")
     }
 
     // make release cuts a release on develop and moves master to it only by a fast-forward: release-check fails a
@@ -246,7 +328,8 @@ class BranchWorkflowTest : StringSpec() {
 
     private val YAML = setOf("yml", "yaml")
     private val BRANCH_EVENTS = setOf("push", "pull_request", "pull_request_target")
-    private val EVENT = Regex("""^ {2}([a-z_]+):.*""")
+    private val EVENT = Regex("""^ {2}([a-z_]+):(.*)""")
+    private val BRANCH_FILTER = Regex("""^ {4}branches(-ignore)?:""")
     private val BRANCHES = Regex("""^ {4}branches: \[(.*)]\s*""")
   }
 }

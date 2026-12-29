@@ -11,7 +11,7 @@ on:
         description: Delete completed runs created more than this many days ago
         default: '30'
       keep:
-        description: Always keep this many of each workflow's newest runs, however old
+        description: Always keep this many of each workflow's newest runs on master, and as many elsewhere, however old
         default: '5'
       dry-run:
         description: List what would be deleted without deleting it
@@ -51,20 +51,26 @@ jobs:
           # Collect every completed run before deleting any, since deleting while paging
           # would shift later pages. A workflow's KEEP newest runs are spared so a status
           # badge never loses its latest run; the rest go once they are older than the cutoff.
+          # The README's badges show master, which gets a run only at a release or a hotfix, so
+          # its runs are counted apart from the rest. A fork's pull request can come from a
+          # branch named master too, and counts with the rest.
           gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs?per_page=100" \
-            --jq '.workflow_runs[] | select(.status == "completed") | [.workflow_id, .created_at, .id] | @tsv' \
+            --jq '.workflow_runs[] | select(.status == "completed")
+              | [.workflow_id, .created_at, .id, .head_branch, .event] | @tsv' \
             | sort -t$'\t' -k1,1n -k2,2r \
-            | awk -F'\t' -v keep="$KEEP" -v cutoff="$cutoff" '++seen[$1] > keep && $2 < cutoff { print $3 }' \
+            | awk -F'\t' -v keep="$KEEP" -v cutoff="$cutoff" '
+                { on_master = ($4 == "master" && $5 != "pull_request") }
+                ++seen[$1, on_master] > keep && $2 < cutoff { print $3 }' \
             > delete-ids.txt
           count=$(($(wc -l < delete-ids.txt)))
 
           if [ "$DRY_RUN" = "true" ]; then
-            summary="Dry run: would delete $count runs created before $cutoff, keeping each workflow's $KEEP newest."
+            summary="Dry run: would delete $count runs created before $cutoff, keeping each workflow's $KEEP newest on master and $KEEP elsewhere."
           else
             while read -r id; do
               gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/runs/$id" --silent
             done < delete-ids.txt
-            summary="Deleted $count runs created before $cutoff, keeping each workflow's $KEEP newest."
+            summary="Deleted $count runs created before $cutoff, keeping each workflow's $KEEP newest on master and $KEEP elsewhere."
           fi
           echo "$summary"
           echo "$summary" >> "$GITHUB_STEP_SUMMARY"

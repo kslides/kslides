@@ -27,6 +27,27 @@ class ReleaseTargetsTest : StringSpec() {
         onOrigin(TAG) shouldBe released
         onOrigin(MASTER) shouldBe released
         release.output shouldContain "gh release create $VERSION"
+        withClue("nothing waits for the docs deploy that moving master sets off") {
+          release.output shouldContain "gh run list --workflow docs.yml --branch $MASTER --commit $released"
+        }
+      }
+    }
+
+    // git describe follows only the first parent of HEAD^, so when HEAD is the merge of the patch into develop it misses
+    // the patch's tag, and what the patch released would be reviewed, and credited to this version, again.
+    "a release cut from the merge of a patch release should start at the patch" {
+      sandbox {
+        val patch = colleagueCommits(MASTER, "Hotfix.kt")
+        colleaguePushes(MASTER)
+        git("fetch", "-q", "origin")
+        git("tag", "1.6.1", patch)
+        git("merge", "-q", "--no-ff", "--no-edit", "origin/$MASTER")
+        git("push", "-q", "origin", DEVELOP)
+
+        val release = make("release", answers = YES_TWICE)
+        withClue(release.output) { release.exitCode shouldBe 0 }
+        release.output shouldContain "Commits since 1.6.1"
+        release.output shouldContain "compare/1.6.1...$VERSION"
       }
     }
 
@@ -49,10 +70,9 @@ class ReleaseTargetsTest : StringSpec() {
         onOrigin(MASTER) shouldBe previous
 
         git("switch", "-q", "--detach", VERSION)
-        listOf("release-tag", "release-promote").forEach { target ->
-          val result = make(target)
-          withClue(result.output) { result.exitCode shouldBe 0 }
-        }
+        val finished = listOf("release-tag", "release-promote").map { make(it) }
+        finished.forEach { withClue(it.output) { it.exitCode shouldBe 0 } }
+        finished.joinToString("\n") { it.output } shouldContain "gh release create $VERSION"
         onOrigin(TAG) shouldBe released
         onOrigin(MASTER) shouldBe released
       }
@@ -115,7 +135,9 @@ class ReleaseTargetsTest : StringSpec() {
         val released = head()
         val hotfix = colleagueCommits(MASTER, "Hotfix.kt")
         whenGradleRuns(PUBLISH, colleaguePush(MASTER))
-        make("release", answers = YES_TWICE).exitCode shouldNotBe 0
+        val release = make("release", answers = YES_TWICE)
+        release.exitCode shouldNotBe 0
+        release.output shouldContain "gh release create $VERSION"
         onOrigin(TAG) shouldBe released
         onOrigin(MASTER) shouldBe hotfix
 
@@ -268,7 +290,7 @@ private class ReleaseSandbox : AutoCloseable {
     write(
       "CHANGELOG.md",
       "## [Unreleased]\n\n" + sections.joinToString("\n") { "## [$it] — 2027-01-15\n" } +
-        "\n[Unreleased]: $REPO_URL/compare/$version...HEAD\n" +
+        "\n[Unreleased]: $REPO_URL/compare/$version...develop\n" +
         sections.joinToString("") { "[$it]: $REPO_URL/releases/tag/$it\n" },
     )
     git("add", "-A")
