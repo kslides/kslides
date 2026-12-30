@@ -176,7 +176,7 @@ class BranchWorkflowTest : StringSpec() {
             .drop(1)
             .map { file.name to it.lines().take(3) }
         }
-      steps.map { (name, _) -> name }.toSet() shouldBe setOf("ci.yml", "docs.yml", "dokka.yml")
+      steps.map { (name, _) -> name }.toSet() shouldBe setOf("advisories.yml", "ci.yml", "docs.yml", "dokka.yml")
       steps.filterNot { (_, lines) -> lines.last().trim() == CACHE_READ_ONLY }.map { (name, _) -> name }.shouldBeEmpty()
     }
 

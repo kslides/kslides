@@ -1,6 +1,6 @@
 .PHONY: default help stop clean clean-cache slides clean-slides build local-build lint detekt refresh tests \
         fatjar uber dist docker-scan deps process-resources versions versions-all dev-server kroki-start kroki-stop \
-        pdf clean-pdf kdocs zizmor check-site upgrade-site clean-site site \
+        pdf clean-pdf kdocs zizmor advisories check-site upgrade-site clean-site site \
         publish-local publish-local-snapshot publish-snapshot publish-maven-central upgrade-wrapper \
         release release-check release-tag release-promote _confirm-release _review-release-changes _tag-release \
         _check-gpg-env _check-maven-central-env _require-kroki _require-version _require-gradle-version
@@ -169,6 +169,13 @@ zizmor:  ## Audit the GitHub Actions workflows with zizmor
 	@command -v zizmor >/dev/null 2>&1 || { echo "ERROR: zizmor not found (brew install zizmor, or uv tool install zizmor)" >&2; exit 1; }
 	zizmor .
 
+# The libraries the published modules and the example app ship, against GitHub's advisory database and the security
+# advisories each library's own project has published, which the database, and so Dependabot, can lack. It fails when
+# one applies. The com.pambrose.advisories Gradle plugin does the work, through gh, which has to be logged in (or
+# GH_TOKEN set).
+advisories:  ## Check the shipped libraries against their projects' security advisories
+	./gradlew advisories
+
 check-site:  ## Check for outdated website dependencies
 	cd $(WEBSITE_DIR) && env -u VIRTUAL_ENV uv lock --upgrade --dry-run
 
@@ -322,14 +329,16 @@ _review-release-changes:
 	read ans && [ "$$ans" = "y" ] || { echo "Stopped before running Gradle."; exit 1; }
 
 # Each step runs only if the one before it passed, so nothing is published until the checkout passes release-check, you
-# confirm the commits since the previous release, and the test suite and the release build (lint and Detekt included)
-# pass. It then tags the commit in this checkout, publishes it to Maven Central, and pushes the tag, which the GitHub
-# release attaches to; release-tag prints that as the next step. master moves last, since its push deploys the docs site,
-# which tells readers to install VERSION. After a partial release, finish with the remaining targets, release-promote
-# last: release-check refuses a version already on Maven Central.
+# confirm the commits since the previous release, and the advisory check (which runs the build scripts, so not before
+# you confirm), the test suite and the release build (lint and Detekt included) pass. It then tags the commit in this
+# checkout, publishes it to Maven Central, and pushes the tag, which the GitHub release attaches to; release-tag prints
+# that as the next step. master moves last, since its push deploys the docs site, which tells readers to install
+# VERSION. After a partial release, finish with the remaining targets, release-promote last: release-check refuses a
+# version already on Maven Central.
 release:  ## Gate, test, build, publish VERSION to Maven Central (asks first), tag it, then move master to it
 	$(MAKE) release-check
 	@$(MAKE) --no-print-directory _review-release-changes
+	$(MAKE) advisories
 	$(MAKE) tests
 	$(MAKE) build
 	@$(MAKE) --no-print-directory _confirm-release
