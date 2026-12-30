@@ -38,6 +38,11 @@ Entries for releases prior to 1.0.0 are reconstructed from the git history.
 - The docs site's view-source button opens the text its page was built from, on
   `master`, rather than `develop`'s.
 - A new `ReleaseTargetsTest` runs the release targets in a throwaway repository.
+- `make advisories` checks the libraries kslides ships against GitHub's advisory
+  database and the security advisories in each library's own GitHub repository,
+  which the database can lack. It runs the `com.pambrose.advisories` 1.3.0
+  Gradle plugin. `make release` runs it once you confirm the commits, and a new
+  Advisories workflow runs it every Monday on `master`.
 
 ## [1.6.0] — 2026-12-27
 

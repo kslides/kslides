@@ -2,6 +2,8 @@ plugins {
     // Versions come from buildSrc — apply by id without a version to avoid classpath conflicts.
     id("org.jetbrains.dokka")
     id("kslides.stable-versions")
+    // Not from buildSrc: only this project applies it, for every module, and it has no dependencies to conflict.
+    alias(libs.plugins.pambrose.advisories)
 }
 
 // Note: -PoverrideVersion is handled per-module in the kslides.kotlin-module convention plugin,
