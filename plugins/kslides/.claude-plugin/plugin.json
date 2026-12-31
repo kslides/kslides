@@ -1,6 +1,6 @@
 {
   "name": "kslides",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Writes reveal.js presentations with kslides, the Kotlin DSL: Markdown, HTML, and DSL slides, the config cascade, themes and styling, static and served output, live reload, follow-along presenting, and PDF export",
   "author": {
     "name": "Paul Ambrose",

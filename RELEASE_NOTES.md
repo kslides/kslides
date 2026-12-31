@@ -6,6 +6,36 @@ structured, category-grouped log.
 
 ---
 
+## 1.6.1 — Unreleased
+
+A maintenance release. kslides' behavior and API are the same as 1.6.0's, so
+upgrading is a version bump, and there is no hurry to do it. As with 1.6.0,
+your project needs Kotlin 2.4 or newer.
+
+### Dependencies
+
+The published modules move to srcref 2.5.1 and common-utils 6.2.0. srcref is an
+`api` dependency, so its new version reaches your compile classpath, but its
+library code hasn't changed since 2.5.0. common-utils is used internally and
+only changes at runtime. Every other library kslides brings is at the version
+1.6.0 had.
+
+### Under the hood
+
+Before each release, and every Monday, a new `make advisories` checks the
+libraries kslides ships against GitHub's advisory database and the security
+advisories each library's own project has published, which the database can
+lack.
+
+The rest hardens the release process that 1.6.0 introduced. `make release` now
+tags the commit before it publishes, so finishing a release that stopped partway
+can't pick up work merged since, and it checks again, just before publishing,
+that `master` can move to the release. New tests run the release targets in a
+throwaway repository. On the docs site, a page's view-source button now opens
+the text that page was built from.
+
+---
+
 ## 1.6.0 — 2026-12-27
 
 kslides' behavior is unchanged, so upgrading is a version bump, as long as
