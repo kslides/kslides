@@ -15,7 +15,7 @@ license: Apache-2.0
 kslides is a Kotlin DSL for [reveal.js](https://revealjs.com). A program calls `kslides { }`, and each
 `presentation { }` inside it becomes one HTML deck at its `path`, `index.html` by default. By default kslides both
 writes the decks as a static site under `docs/` and serves them from an embedded Ktor server on port 8080. These
-instructions are for release 1.6.0, `com.kslides:kslides-core:1.6.0`.
+instructions are for release 1.6.1, `com.kslides:kslides-core:1.6.1`.
 
 <!-- snippet: HelloWorld.kt:hello -->
 ```kotlin
@@ -45,8 +45,8 @@ fun main() {
   curl -fsSL https://raw.githubusercontent.com/kslides/kslides/master/kslides-init.sh | bash -s -- my-talk --title "My Talk"
   ```
 
-- **An existing Gradle build** depends on `com.kslides:kslides-core:1.6.0` from Maven Central. Add
-  `com.kslides:kslides-letsplot:1.6.0` for `letsPlot { }`, and `com.kslides:kslides-export:1.6.0` for PDF export,
+- **An existing Gradle build** depends on `com.kslides:kslides-core:1.6.1` from Maven Central. Add
+  `com.kslides:kslides-letsplot:1.6.1` for `letsPlot { }`, and `com.kslides:kslides-export:1.6.1` for PDF export,
   always at the same version as kslides-core. kslides needs Java 17 or later, and a project that compiles against it
   needs Kotlin 2.4 or later.
 - **A static site needs reveal.js's files beside the decks.** kslides writes the decks but not reveal.js itself: the

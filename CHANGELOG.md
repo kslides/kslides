@@ -9,6 +9,19 @@ Entries for releases prior to 1.0.0 are reconstructed from the git history.
 
 ## [Unreleased]
 
+## [1.6.1] — Unreleased
+
+A maintenance release. kslides' behavior is unchanged and there are no API
+changes: two dependencies move to their current versions, and the rest is
+release tooling, CI, and the docs site.
+
+### Changed
+
+- Dependencies refreshed. On consumers' compile classpath (`api`): srcref
+  2.5.0 → 2.5.1, whose library code is the same as 2.5.0's. At runtime only:
+  common-utils 6.1.0 → 6.2.0. Every other library the published modules bring
+  resolves to the version 1.6.0 did.
+
 ### Build / tooling
 
 - `make release` tags the commit before it publishes, and `make release-tag`
@@ -1504,7 +1517,8 @@ chart-embedding integration, and the test/CI story
   filesystem and Ktor-server output modes, and configurable
   per-slide / per-presentation overrides.
 
-[Unreleased]: https://github.com/kslides/kslides/compare/1.6.0...develop
+[Unreleased]: https://github.com/kslides/kslides/compare/1.6.1...develop
+[1.6.1]: https://github.com/kslides/kslides/releases/tag/1.6.1
 [1.6.0]: https://github.com/kslides/kslides/releases/tag/1.6.0
 [1.5.2]: https://github.com/kslides/kslides/releases/tag/1.5.2
 [1.5.1]: https://github.com/kslides/kslides/releases/tag/1.5.1
