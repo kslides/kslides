@@ -6,7 +6,7 @@ structured, category-grouped log.
 
 ---
 
-## 1.6.1 — Unreleased
+## 1.6.1 — 2026-12-31
 
 A maintenance release. kslides' behavior and API are the same as 1.6.0's, so
 upgrading is a version bump, and there is no hurry to do it. As with 1.6.0,

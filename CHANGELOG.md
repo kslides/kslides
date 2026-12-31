@@ -9,7 +9,7 @@ Entries for releases prior to 1.0.0 are reconstructed from the git history.
 
 ## [Unreleased]
 
-## [1.6.1] — Unreleased
+## [1.6.1] — 2026-12-31
 
 A maintenance release. kslides' behavior is unchanged and there are no API
 changes: two dependencies move to their current versions, and the rest is
